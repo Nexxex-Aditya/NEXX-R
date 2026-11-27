@@ -40,6 +40,7 @@ class ReportBuilder:
                 "summary": finding.summary,
                 "severity": finding.severity,
                 "vuln_class": finding.vuln_class,
+                "status": finding.status,
                 "standards": refs_as_dicts(mapping),
             })
             remediation.append({"finding_id": finding.id, "action": mapping.remediation})

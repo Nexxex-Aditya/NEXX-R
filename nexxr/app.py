@@ -43,6 +43,7 @@ def assemble(
     engine: Any | None = None,
     accounts: Any | None = None,
     intake: Any | None = None,
+    demo: bool = True,
 ) -> AssembledSystem:
     accounts = accounts or InMemoryAccountStore()
     intake = intake or InMemoryArtifactIntake()
@@ -55,5 +56,6 @@ def assemble(
     app = create_app(
         accounts=accounts, intake=intake, sandbox_provider=sandbox_provider,
         orchestrator=orchestrator, report_builder=report_builder, blob_dir=blob_dir,
+        demo=demo,
     )
     return AssembledSystem(app, accounts, intake, sandbox_provider, orchestrator, report_builder, ontology)
