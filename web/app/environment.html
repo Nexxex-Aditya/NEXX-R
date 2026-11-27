@@ -50,7 +50,7 @@
         <div class="page-head">
           <div>
             <h1>Environment</h1>
-            <p>Isolated sandboxes — one per artifact, no internet egress · <span class="note-strip">representative data</span></p>
+            <p>Isolated sandboxes — one per artifact, no internet egress · <span id="conn" class="badge"><span class="dot"></span>connecting</span></p>
           </div>
           <div class="actions">
             <button class="btn btn--ghost btn--sm">Pool settings</button>
@@ -59,14 +59,14 @@
         </div>
 
         <div class="grid cols-4" style="margin-bottom:16px">
-          <div class="stat"><div class="k">Active sandboxes</div><div class="v">7 <small>/ 10</small></div><div class="t t-flat">pool capacity</div></div>
+          <div class="stat"><div class="k">Active sandboxes</div><div class="v" id="env-active">7 <small>/ 10</small></div><div class="t t-flat">pool capacity</div></div>
           <div class="stat"><div class="k">Egress policy</div><div class="v" style="font-size:1.3rem;color:var(--ok)">blocked</div><div class="t t-flat">0 allowlisted hosts</div></div>
           <div class="stat"><div class="k">Avg provision</div><div class="v">6.2<small>s</small></div><div class="t t-up">▲ within target</div></div>
           <div class="stat"><div class="k">Runtime</div><div class="v mono" style="font-size:1.2rem">container</div><div class="t t-flat">rootless · read-only fs</div></div>
         </div>
 
         <h3 style="font-size:0.92rem;font-weight:600;margin:4px 0 12px">Sandbox pool</h3>
-        <div class="grid cols-2" style="margin-bottom:16px">
+        <div class="grid cols-2" id="env-pool" style="margin-bottom:16px">
           <div class="card">
             <div class="card-head"><h3 style="font-weight:600">billing-service <span class="mono dim">· sbx_a1</span></h3><span class="badge badge--accent"><span class="dot"></span>running</span></div>
             <div class="meter"><span class="ml">CPU</span><div class="track-bar"><div class="fill warn" style="width:72%"></div></div><span class="mv">72%</span></div>
@@ -119,6 +119,34 @@
       </div>
     </div>
   </div>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      if (!window.NEXXR) return;
+      NEXXR.setConn("checking");
+      Promise.all([NEXXR.sandboxes(), NEXXR.overview()]).then(function (res) {
+        var sbx = (res[0] && res[0].sandboxes) || [], o = res[1] || {};
+        NEXXR.setConn("live");
+        var act = document.getElementById("env-active");
+        if (act) act.innerHTML = o.sandboxes_active + ' <small>/ 10</small>';
+        var pool = document.getElementById("env-pool");
+        if (pool && sbx.length) {
+          pool.innerHTML = sbx.map(function (s) {
+            var st = s.status === "ready" ? '<span class="badge badge--ok"><span class="dot"></span>ready</span>'
+              : '<span class="badge badge--warn"><span class="dot"></span>' + s.status + '</span>';
+            return '<div class="card"><div class="card-head"><h3 style="font-weight:600">' + s.artifact_id +
+              ' <span class="mono dim">· ' + s.sandbox_id + '</span></h3>' + st + '</div>' +
+              '<div style="display:grid;gap:9px;font-size:0.84rem;margin-top:2px">' +
+              '<div style="display:flex;justify-content:space-between;gap:12px"><span class="muted">Surfaces</span><span class="mono" style="text-align:right">' + (s.allowed_targets || []).join(', ') + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between"><span class="muted">Isolation</span><span class="mono">rootless · read-only fs</span></div>' +
+              '</div>' +
+              '<div class="card-foot" style="margin:14px -18px -18px;padding:14px 18px 0;border-top:1px solid var(--line)"><span class="badge badge--ok"><span class="dot"></span>no egress</span><span class="note-strip">resource metrics not collected in this build</span></div>' +
+              '</div>';
+          }).join("");
+        }
+      }).catch(function () { NEXXR.setConn("offline"); });
+    })();
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

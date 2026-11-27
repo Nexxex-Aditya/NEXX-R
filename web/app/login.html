@@ -52,18 +52,40 @@
     </section>
   </main>
 
+  <script src="api.js"></script>
   <script>
     (function () {
       var r = document.getElementById("reveal"), k = document.getElementById("key");
+      var err = document.getElementById("err"), btn = document.querySelector("#signin .btn");
       function toggle() { var p = k.type === "password"; k.type = p ? "text" : "password"; r.textContent = p ? "hide" : "show"; }
       r.addEventListener("click", toggle);
       r.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
       document.getElementById("signin").addEventListener("submit", function (e) {
         e.preventDefault();
-        var org = document.getElementById("org").value.trim(), key = k.value.trim();
-        if (!org || key.indexOf("nxk_") !== 0) { document.getElementById("err").style.display = "block"; return; }
-        // Demo: a real build posts the key to the API and stores the session. Here we enter the workspace.
-        window.location.href = "index.html";
+        var org = document.getElementById("org").value.trim(), keyval = k.value.trim();
+        err.style.display = "none";
+        if (!org || keyval.indexOf("nxk_") !== 0) {
+          err.textContent = "Enter an organization and a key beginning with nxk_.";
+          err.style.display = "block"; return;
+        }
+        btn.textContent = "Signing in…"; btn.disabled = true;
+        NEXXR.setKey(keyval);
+        // Validate the key against the backend; the workspace then loads live data.
+        NEXXR.me().then(function () {
+          window.location.href = "index.html";
+        }).catch(function (e2) {
+          btn.textContent = "Sign in"; btn.disabled = false;
+          if (e2 && e2.status === 401) {
+            NEXXR.clearKey();
+            err.textContent = "That organization or key was not recognized.";
+            err.style.display = "block";
+          } else {
+            // Backend unreachable: let them explore the workspace with sample data.
+            err.textContent = "Backend not reachable — opening with sample data.";
+            err.style.display = "block";
+            setTimeout(function () { window.location.href = "index.html"; }, 900);
+          }
+        });
       });
     })();
   </script>

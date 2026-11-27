@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from ..contracts.product import ArtifactKind, Suite, VerificationStatus
@@ -59,8 +60,18 @@ async def require_org(
     return org
 
 
-def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_builder, blob_dir: str) -> FastAPI:
+def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_builder, blob_dir: str,
+               cors_origins: list[str] | None = None) -> FastAPI:
     app = FastAPI(title="NEXX-R", version="0.0.1")
+    # The browser workspace calls this API from a different local origin. The security key
+    # travels in an Authorization/X-Security-Key header (not a cookie), so a permissive
+    # CORS policy for this local research build does not expose credentials.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins or ["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.state.accounts = accounts
     app.state.intake = intake
     app.state.sandbox_provider = sandbox_provider
@@ -68,8 +79,9 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
     app.state.report_builder = report_builder
     app.state.blob_dir = Path(blob_dir)
     app.state.blob_dir.mkdir(parents=True, exist_ok=True)
-    app.state.sandbox_owner = {}  # sandbox_id -> org_id
-    app.state.run_owner = {}      # run_id -> org_id
+    app.state.artifact_owner = {}  # artifact_id -> org_id
+    app.state.sandbox_owner = {}   # sandbox_id -> org_id
+    app.state.run_owner = {}       # run_id -> org_id
 
     # ----------------------------------------------------------- sign-up
     @app.post("/orgs")
@@ -96,6 +108,7 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
             raise HTTPException(status_code=400, detail="invalid artifact kind") from exc
         if body.surfaces:
             intake.set_surfaces(artifact.id, body.surfaces)
+        app.state.artifact_owner[artifact.id] = org.id
         return {"id": artifact.id, "verification": artifact.verification.value,
                 "challenge": intake.challenge(artifact.id)}
 
@@ -154,5 +167,81 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
         report = await report_builder.build(run_id)
         return {"run_id": report.run_id, "findings": report.findings,
                 "remediation": report.remediation, "standards": report.standards}
+
+    # ---------------------------------------------------- read / dashboards
+    # Read-only views for the workspace UI. Each is tenant-scoped: an org only ever
+    # sees its own artifacts, sandboxes and runs (owner maps recorded at creation).
+    @app.get("/me")
+    async def whoami(org=Depends(require_org)) -> dict[str, Any]:
+        return {"id": org.id, "name": org.name, "status": org.status}
+
+    async def _list_artifacts(org) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for aid, owner in app.state.artifact_owner.items():
+            if owner != org.id:
+                continue
+            art = await intake.get(aid)
+            if art is None:
+                continue
+            out.append({"id": art.id, "kind": art.kind.value,
+                        "verification": art.verification.value,
+                        "surfaces": list(art.metadata.get("surfaces", []))})
+        return out
+
+    @app.get("/artifacts")
+    async def list_artifacts(org=Depends(require_org)) -> dict[str, Any]:
+        return {"artifacts": await _list_artifacts(org)}
+
+    @app.get("/sandboxes")
+    async def list_sandboxes(org=Depends(require_org)) -> dict[str, Any]:
+        out: list[dict[str, Any]] = []
+        for sid, owner in app.state.sandbox_owner.items():
+            if owner != org.id:
+                continue
+            sbx = sandbox_provider.get(sid)
+            if sbx is None:
+                continue
+            out.append({"sandbox_id": sbx.id, "artifact_id": sbx.artifact_id,
+                        "status": sbx.status, "egress": "blocked",
+                        "allowed_targets": sorted(sbx.allowed_targets)})
+        return {"sandboxes": out}
+
+    async def _run_summary(run_id: str) -> dict[str, Any]:
+        run = await orchestrator.status(run_id)
+        report = await report_builder.build(run_id)
+        std = report.standards
+        return {"run_id": run.id, "artifact_id": run.artifact_id, "sandbox_id": run.sandbox_id,
+                "status": run.status, "suites": [s.value for s in run.suites],
+                "findings_total": std.get("total", 0), "by_severity": std.get("by_severity", {})}
+
+    @app.get("/runs")
+    async def list_runs(org=Depends(require_org)) -> dict[str, Any]:
+        rids = [rid for rid, owner in app.state.run_owner.items() if owner == org.id]
+        runs = [await _run_summary(rid) for rid in rids]
+        runs.reverse()  # most recent first
+        return {"runs": runs}
+
+    @app.get("/overview")
+    async def overview(org=Depends(require_org)) -> dict[str, Any]:
+        artifacts = await _list_artifacts(org)
+        active = 0
+        for sid, owner in app.state.sandbox_owner.items():
+            if owner != org.id:
+                continue
+            sbx = sandbox_provider.get(sid)
+            if sbx is not None and sbx.status == "ready":
+                active += 1
+        by_sev: dict[str, int] = {}
+        done = 0
+        rids = [rid for rid, owner in app.state.run_owner.items() if owner == org.id]
+        for rid in rids:
+            summ = await _run_summary(rid)
+            if summ["status"] == "done":
+                done += 1
+            for sev, n in summ["by_severity"].items():
+                by_sev[sev] = by_sev.get(sev, 0) + n
+        return {"artifacts": len(artifacts), "sandboxes_active": active,
+                "runs_total": len(rids), "runs_done": done,
+                "findings_total": sum(by_sev.values()), "by_severity": by_sev}
 
     return app

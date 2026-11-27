@@ -64,7 +64,38 @@ def selfcheck() -> int:
     return 0 if ok else 1
 
 
-def serve(host: str, port: int) -> int:
+def _seed_demo(app) -> str:
+    """Populate the workspace with a few artifacts and runs so the dashboards show live
+    data. Drives the real API with the in-process test client against the same app the
+    server will serve, so the seeded in-memory state is exactly what HTTP clients read.
+    Returns the organization's security key to sign in with."""
+    from starlette.testclient import TestClient
+
+    # (name, artifact kind [code|app|model|mixed], surfaces, analysis suites)
+    specs = [
+        ("checkout-api", "app", ["api:9090"], ["web", "api"]),
+        ("support-assistant", "model", ["model:7000"], ["ai"]),
+        ("billing-service", "app", ["app:8080"], ["web", "code"]),
+        ("doc-rag-prototype", "model", ["model:7100"], ["ai", "api"]),
+    ]
+    with TestClient(app) as client:
+        org = client.post("/orgs", json={"name": "acme-security"}).json()["id"]
+        key = client.post(f"/orgs/{org}/keys").json()["key"]
+        headers = {"Authorization": f"Bearer {key}"}
+        for name, kind, surfaces, suites in specs:
+            art = client.post("/artifacts", json={
+                "kind": kind, "content": f"demo::{name}", "surfaces": surfaces,
+            }, headers=headers).json()
+            if "id" not in art:
+                raise RuntimeError(f"seed upload failed for {name}: {art}")
+            client.post(f"/artifacts/{art['id']}/verify",
+                        json={"token": art["challenge"]}, headers=headers)
+            sbx = client.post(f"/artifacts/{art['id']}/sandbox", headers=headers).json()["sandbox_id"]
+            client.post("/runs", json={"sandbox_id": sbx, "suites": suites}, headers=headers)
+    return key
+
+
+def serve(host: str, port: int, seed: bool = False) -> int:
     try:
         import uvicorn
     except ImportError:
@@ -74,6 +105,15 @@ def serve(host: str, port: int) -> int:
     from .app import assemble
 
     system = assemble(blob_dir=tmp, planner_factory=_demo_planner, worker_factory=_demo_worker)
+    if seed:
+        key = _seed_demo(system.app)
+        bar = "=" * 64
+        print(bar)
+        print("  Seeded demo workspace")
+        print("    organization : acme-security")
+        print(f"    security key : {key}")
+        print("  Sign in with this key at the workspace to see live data.")
+        print(bar)
     print(f"NEXX-R {__version__} serving on http://{host}:{port} (demo wiring)")
     uvicorn.run(system.app, host=host, port=port)
     return 0
@@ -87,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     serve_p = sub.add_parser("serve", help="run the HTTP API")
     serve_p.add_argument("--host", default="127.0.0.1")
     serve_p.add_argument("--port", type=int, default=8787)
+    serve_p.add_argument("--seed", action="store_true", help="seed a demo org with artifacts and runs")
 
     args = parser.parse_args(argv)
     if args.cmd in (None, "version"):
@@ -95,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "selfcheck":
         return selfcheck()
     if args.cmd == "serve":
-        return serve(args.host, args.port)
+        return serve(args.host, args.port, seed=args.seed)
     parser.print_help()
     return 2
 

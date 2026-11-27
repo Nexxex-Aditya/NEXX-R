@@ -55,7 +55,7 @@
         <div class="page-head">
           <div>
             <h1>Overview</h1>
-            <p>Workspace activity and system status · <span class="note-strip">representative data — live API wiring in progress</span></p>
+            <p>Workspace activity and system status · <span id="conn" class="badge"><span class="dot"></span>connecting</span></p>
           </div>
           <div class="actions">
             <button class="btn btn--ghost btn--sm">Last 14 days</button>
@@ -65,9 +65,9 @@
 
         <!-- stat tiles -->
         <div class="grid cols-4" style="margin-bottom:16px">
-          <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg> Active sandboxes</div><div class="v">7</div><div class="t t-up">▲ 2 since yesterday</div></div>
-          <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l4 4L19 6"/></svg> Runs today</div><div class="v">34 <small>/ 41 done</small></div><div class="t t-up">▲ 12% vs last week</div></div>
-          <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 10 4.8-2.2 8-5.5 8-10V6l-8-3Z"/></svg> Open findings</div><div class="v">18</div><div class="t t-down">6 high · 3 critical</div></div>
+          <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg> Active sandboxes</div><div class="v" id="ov-sandboxes">7</div><div class="t t-up" id="ov-t1">▲ 2 since yesterday</div></div>
+          <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l4 4L19 6"/></svg> Runs today</div><div class="v" id="ov-runs">34 <small>/ 41 done</small></div><div class="t t-up" id="ov-t2">▲ 12% vs last week</div></div>
+          <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 10 4.8-2.2 8-5.5 8-10V6l-8-3Z"/></svg> Open findings</div><div class="v" id="ov-findings">18</div><div class="t t-down" id="ov-findings-sub">6 high · 3 critical</div></div>
           <div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg> Knowledge version</div><div class="v mono" style="font-size:1.3rem">ontology_v7</div><div class="t t-flat">published 2d ago</div></div>
         </div>
 
@@ -81,20 +81,20 @@
               <path class="line" d="M0 120 L49 128 L98 112 L147 118 L196 96 L245 104 L294 84 L343 92 L392 70 L441 78 L490 58 L539 64 L588 44 L640 40"/>
               <circle class="pt" cx="640" cy="40" r="3.5"/>
             </svg>
-            <div class="legend"><span><i style="background:var(--accent)"></i> Completed runs</span><span class="mono dim">peak 41 · avg 31</span></div>
+            <div class="legend"><span><i style="background:var(--accent)"></i> Completed runs</span><span class="mono dim">14-day trend · illustrative</span></div>
           </div>
 
           <!-- findings by severity -->
           <div class="card">
             <div class="card-head"><h3>Findings by severity</h3></div>
-            <div style="display:grid;gap:11px;margin-top:4px">
+            <div id="ov-sev" style="display:grid;gap:11px;margin-top:4px">
               <div class="meter"><span class="ml"><span class="sev sev-critical">Critical</span></span><div class="track-bar"><div class="fill crit" style="width:18%"></div></div><span class="mv">3</span></div>
               <div class="meter"><span class="ml"><span class="sev sev-high">High</span></span><div class="track-bar"><div class="fill crit" style="width:34%;background:#ff9f45"></div></div><span class="mv">6</span></div>
               <div class="meter"><span class="ml"><span class="sev sev-medium">Medium</span></span><div class="track-bar"><div class="fill warn" style="width:46%"></div></div><span class="mv">8</span></div>
               <div class="meter"><span class="ml"><span class="sev sev-low">Low</span></span><div class="track-bar"><div class="fill" style="width:62%;background:var(--info)"></div></div><span class="mv">11</span></div>
               <div class="meter"><span class="ml"><span class="sev sev-info">Info</span></span><div class="track-bar"><div class="fill" style="width:80%;background:var(--text-dim)"></div></div><span class="mv">14</span></div>
             </div>
-            <div class="legend" style="margin-top:14px"><span class="mono dim">42 findings across 7 artifacts · mapped to OWASP / NIST AI RMF</span></div>
+            <div class="legend" style="margin-top:14px"><span class="mono dim" id="ov-sevfoot">42 findings across 7 artifacts · mapped to OWASP / NIST AI RMF</span></div>
           </div>
         </div>
 
@@ -104,7 +104,7 @@
             <div class="card-head" style="padding:18px 18px 0"><h3>Recent runs</h3><a class="btn btn--ghost btn--sm" href="reports.html">View all</a></div>
             <table class="table" style="margin-top:12px">
               <thead><tr><th>Artifact</th><th>Suites</th><th>Status</th><th>Findings</th><th>Finished</th></tr></thead>
-              <tbody>
+              <tbody id="ov-runs-body">
                 <tr><td><a class="link" href="reports.html">checkout-api</a><div class="mono">art_9f20ac</div></td><td class="mono">web · api</td><td><span class="badge badge--ok"><span class="dot"></span>done</span></td><td><span class="sev sev-high">2 high</span></td><td class="mono dim">8m ago</td></tr>
                 <tr><td><a class="link" href="reports.html">support-assistant</a><div class="mono">art_3b71e4</div></td><td class="mono">ai</td><td><span class="badge badge--ok"><span class="dot"></span>done</span></td><td><span class="sev sev-critical">1 crit</span></td><td class="mono dim">26m ago</td></tr>
                 <tr><td><a class="link" href="reports.html">billing-service</a><div class="mono">art_c0d4a1</div></td><td class="mono">web · code</td><td><span class="badge badge--accent"><span class="dot"></span>running</span></td><td class="mono dim">—</td><td class="mono dim">in progress</td></tr>
@@ -137,6 +137,48 @@
       </div>
     </div>
   </div>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      if (!window.NEXXR) return;
+      NEXXR.setConn("checking");
+      var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+      var COL = { critical: "var(--crit)", high: "#ff9f45", medium: "var(--warn)", low: "var(--info)", info: "var(--text-dim)" };
+      Promise.all([NEXXR.overview(), NEXXR.runs()]).then(function (res) {
+        var o = res[0], runs = (res[1] && res[1].runs) || [], bs = o.by_severity || {};
+        NEXXR.setConn("live");
+        var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
+        set("ov-sandboxes", String(o.sandboxes_active));
+        set("ov-runs", o.runs_done + ' <small>/ ' + o.runs_total + ' total</small>');
+        set("ov-findings", String(o.findings_total));
+        set("ov-findings-sub", (bs.high || 0) + " high · " + (bs.critical || 0) + " critical");
+        set("ov-t1", o.sandboxes_active + " ready now");
+        set("ov-t2", o.runs_done + " completed");
+        set("ov-sevfoot", o.findings_total + " findings across " + o.artifacts + " artifacts · mapped to OWASP / NIST AI RMF");
+
+        var sevs = ["critical", "high", "medium", "low", "info"], max = 1;
+        sevs.forEach(function (s) { max = Math.max(max, bs[s] || 0); });
+        var meters = sevs.map(function (s) {
+          var n = bs[s] || 0, w = Math.round((n / max) * 100);
+          return '<div class="meter"><span class="ml"><span class="sev sev-' + s + '">' + cap(s) + '</span></span>' +
+            '<div class="track-bar"><div class="fill" style="width:' + w + '%;background:' + COL[s] + '"></div></div>' +
+            '<span class="mv">' + n + '</span></div>';
+        }).join("");
+        set("ov-sev", meters);
+
+        if (runs.length) {
+          set("ov-runs-body", runs.slice(0, 6).map(function (r) {
+            var st = r.status === "done" ? '<span class="badge badge--ok"><span class="dot"></span>done</span>'
+              : r.status === "running" ? '<span class="badge badge--accent"><span class="dot"></span>running</span>'
+                : '<span class="badge badge--warn"><span class="dot"></span>' + r.status + '</span>';
+            var fin = r.findings_total ? '<span class="sev sev-high">' + r.findings_total + ' found</span>' : '<span class="mono dim">0</span>';
+            return '<tr><td><a class="link" href="reports.html">' + r.artifact_id + '</a><div class="mono">' + r.run_id + '</div></td>' +
+              '<td class="mono">' + (r.suites || []).join(" · ") + '</td><td>' + st + '</td><td>' + fin + '</td><td class="mono dim">just now</td></tr>';
+          }).join(""));
+        }
+      }).catch(function () { NEXXR.setConn("offline"); });
+    })();
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

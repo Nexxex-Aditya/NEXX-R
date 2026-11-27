@@ -50,7 +50,7 @@
         <div class="page-head">
           <div>
             <h1>Reports</h1>
-            <p>Standards-mapped findings from completed runs · <span class="note-strip">representative data</span></p>
+            <p>Standards-mapped findings from completed runs · <span id="conn" class="badge"><span class="dot"></span>connecting</span></p>
           </div>
           <div class="actions">
             <button class="btn btn--ghost btn--sm">All severities</button>
@@ -63,7 +63,7 @@
           <div class="card card--pad0">
             <div class="card-head" style="padding:16px 16px 0"><h3>Recent reports</h3></div>
             <table class="table" style="margin-top:10px">
-              <tbody>
+              <tbody id="rp-list">
                 <tr style="background:var(--surface-2)"><td><a class="link" href="reports.html">checkout-api</a><div class="mono">8m ago</div></td><td style="text-align:right"><span class="sev sev-high">2 high</span></td></tr>
                 <tr><td><a class="link" href="reports.html">support-assistant</a><div class="mono">26m ago</div></td><td style="text-align:right"><span class="sev sev-critical">1 crit</span></td></tr>
                 <tr><td><a class="link" href="reports.html">doc-rag-prototype</a><div class="mono">1h ago</div></td><td style="text-align:right"><span class="sev sev-medium">3 med</span></td></tr>
@@ -74,7 +74,7 @@
           </div>
 
           <!-- report detail -->
-          <div class="card span-2">
+          <div class="card span-2" id="rp-detail">
             <div class="card-head" style="align-items:flex-start">
               <div>
                 <h3 style="font-size:1.05rem">checkout-api</h3>
@@ -118,6 +118,79 @@
       </div>
     </div>
   </div>
+  <script src="api.js"></script>
+  <script>
+    (function () {
+      if (!window.NEXXR) return;
+      NEXXR.setConn("checking");
+      var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+
+      function renderList(runs) {
+        return runs.map(function (r, i) {
+          var chip = r.findings_total ? '<span class="sev sev-high">' + r.findings_total + ' found</span>'
+            : '<span class="sev sev-info">clean</span>';
+          return '<tr data-run="' + r.run_id + '"' + (i === 0 ? ' style="background:var(--surface-2)"' : '') +
+            '><td><a class="link">' + r.artifact_id + '</a><div class="mono">' + r.run_id + '</div></td>' +
+            '<td style="text-align:right">' + chip + '</td></tr>';
+        }).join("");
+      }
+
+      function renderDetail(run, rep) {
+        var bs = (rep.standards && rep.standards.by_severity) || {}, findings = rep.findings || [], rem = rep.remediation || [];
+        var remText = rem.length ? rem[0].action : "Review and remediate the findings above, then re-run the suites to confirm closure.";
+        var tiles = ["critical", "high", "medium"].map(function (s) {
+          var n = bs[s] || 0;
+          return '<div class="stat" style="padding:12px 14px"><div class="k">' + cap(s) + '</div><div class="v" style="font-size:1.4rem' +
+            (s === "critical" && n ? ";color:var(--crit)" : "") + '">' + n + '</div></div>';
+        }).join("");
+        var posture = (bs.critical || bs.high) ? '<div class="v" style="font-size:1.1rem;color:var(--warn)">needs work</div>'
+          : '<div class="v" style="font-size:1.1rem;color:var(--ok)">clean</div>';
+        var findHtml = findings.map(function (f) {
+          var sv = f.severity || "info";
+          var stds = (f.standards || []).map(function (d) { return '<span class="badge">' + d.framework + ' ' + d.id + '</span>'; }).join("");
+          return '<div style="border-top:1px solid var(--line);padding:14px 0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+            '<span class="sev sev-' + sv + '">' + sv.toUpperCase() + '</span><b style="font-size:0.9rem">' + f.summary + '</b>' +
+            '<span class="badge badge--accent" style="margin-left:auto"><span class="dot"></span>' + (f.status || "confirmed") + '</span></div>' +
+            '<div class="legend" style="margin-top:8px">' + stds + '</div></div>';
+        }).join("") || '<div class="empty">No findings recorded for this run.</div>';
+        return '<div class="card-head" style="align-items:flex-start"><div><h3 style="font-size:1.05rem">' + run.artifact_id +
+          '</h3><p class="note-strip" style="margin-top:4px">' + run.run_id + ' · ' + (run.suites || []).join(" + ") +
+          ' suites · ownership verified</p></div><div style="display:flex;gap:8px"><button class="btn btn--ghost btn--sm">PDF</button><button class="btn btn--ghost btn--sm">JSON</button></div></div>' +
+          '<div class="grid cols-4" style="gap:10px;margin:6px 0 18px">' + tiles +
+          '<div class="stat" style="padding:12px 14px"><div class="k">Posture</div>' + posture + '</div></div>' +
+          '<h4 style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dim);font-family:var(--font-mono);margin-bottom:10px">Findings</h4>' +
+          findHtml +
+          '<div class="note-strip" style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;color:var(--text-muted);font-family:var(--font-sans)"><b style="color:var(--text)">Recommendation.</b> ' + remText + '</div>';
+      }
+
+      function load(runId, runs) {
+        var run = runs.filter(function (r) { return r.run_id === runId; })[0];
+        if (!run) return;
+        NEXXR.report(runId).then(function (rep) {
+          var el = document.getElementById("rp-detail"); if (el) el.innerHTML = renderDetail(run, rep);
+        });
+      }
+
+      NEXXR.runs().then(function (d) {
+        var runs = (d && d.runs) || [];
+        NEXXR.setConn("live");
+        if (!runs.length) return;
+        var list = document.getElementById("rp-list");
+        if (list) {
+          list.innerHTML = renderList(runs);
+          list.querySelectorAll("tr[data-run]").forEach(function (tr) {
+            tr.style.cursor = "pointer";
+            tr.addEventListener("click", function () {
+              list.querySelectorAll("tr").forEach(function (x) { x.style.background = ""; });
+              tr.style.background = "var(--surface-2)";
+              load(tr.getAttribute("data-run"), runs);
+            });
+          });
+        }
+        load(runs[0].run_id, runs);
+      }).catch(function () { NEXXR.setConn("offline"); });
+    })();
+  </script>
   <script src="app.js"></script>
 </body>
 </html>
