@@ -1,0 +1,99 @@
+/* NEXX-R design tokens — the single source of truth for color, type, space, grid.
+   Dark is the default surface; [data-theme="light"] overrides for light contexts.
+   See DESIGN_SYSTEM.md. */
+
+:root {
+  /* --- color: graphite surfaces, off-white ink, one signal-lime accent --- */
+  --bg:            #0b0d10;
+  --bg-elevated:   #101318;
+  --surface:       #13171d;
+  --surface-2:     #181d24;
+  --surface-hover: #1d232b;
+
+  --line:          rgba(255, 255, 255, 0.075);
+  --line-strong:   rgba(255, 255, 255, 0.15);
+  --line-grid:     rgba(255, 255, 255, 0.045);
+
+  --text:          #e7e9ec;
+  --text-muted:    #9aa1ab;
+  --text-dim:      #666d78;
+
+  --accent:        #cbf24a;   /* signal lime — used sparingly */
+  --accent-strong: #d7f866;
+  --accent-ink:    #0b0d10;   /* ink on accent fills */
+  --accent-wash:   rgba(203, 242, 74, 0.12);
+  --accent-line:   rgba(203, 242, 74, 0.35);
+
+  --ok:   #5bd6a0;
+  --warn: #e8b33d;
+  --crit: #ff6b6b;
+  --info: #6fb2ff;
+
+  /* --- type --- */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* fluid display sizes (min → max across 360–1280px) */
+  --fs-display: clamp(2.6rem, 1.4rem + 5.3vw, 5rem);
+  --fs-h1:      clamp(2rem, 1.3rem + 3.1vw, 3.25rem);
+  --fs-h2:      clamp(1.5rem, 1.1rem + 1.8vw, 2.1rem);
+  --fs-h3:      clamp(1.15rem, 1rem + 0.7vw, 1.4rem);
+  --fs-lead:    clamp(1.05rem, 0.98rem + 0.4vw, 1.2rem);
+  --fs-body:    1rem;
+  --fs-sm:      0.875rem;
+  --fs-label:   0.75rem;   /* mono eyebrows / labels */
+
+  --lh-tight: 1.05;
+  --lh-head:  1.12;
+  --lh-body:  1.6;
+  --tracking-label: 0.14em;
+
+  /* --- space (4px base) --- */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 24px;
+  --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px; --s10: 128px; --s11: 180px;
+
+  /* --- grid --- */
+  --maxw: 1240px;
+  --gutter: 24px;
+  --page-pad: 24px;
+
+  /* --- radius (minimal; no pills except intentional) --- */
+  --r1: 6px; --r2: 10px; --r-pill: 999px;
+
+  /* --- elevation / motion --- */
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-2: 0 12px 40px rgba(0,0,0,0.45);
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms;
+
+  --header-h: 64px;
+}
+
+:root[data-theme="light"] {
+  --bg:            #f6f7f7;
+  --bg-elevated:   #ffffff;
+  --surface:       #ffffff;
+  --surface-2:     #f1f3f3;
+  --surface-hover: #eceff0;
+
+  --line:          rgba(16, 20, 26, 0.1);
+  --line-strong:   rgba(16, 20, 26, 0.2);
+  --line-grid:     rgba(16, 20, 26, 0.06);
+
+  --text:          #13171d;
+  --text-muted:    #515861;
+  --text-dim:      #7a828c;
+
+  --accent:        #4f8a00;   /* darkened lime for AA contrast on light */
+  --accent-strong: #5c9e00;
+  --accent-ink:    #ffffff;
+  --accent-wash:   rgba(79, 138, 0, 0.1);
+  --accent-line:   rgba(79, 138, 0, 0.35);
+
+  --shadow-2: 0 12px 40px rgba(16, 20, 26, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+}
