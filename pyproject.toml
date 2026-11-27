@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexxr"
+version = "0.0.1"
+description = "NEXX-R: a sandboxed AI security-testing platform — autonomous red-team and defensive analysis of a customer's own uploaded, ownership-verified artifact, with a self-improving knowledge layer."
+readme = "README.md"
+requires-python = ">=3.12"
+# Original work. Proprietary / all rights reserved. NEXX-R is an independent
+# implementation; it does not incorporate third-party copyleft source. See
+# docs/07-LICENSING.md.
+license = "LicenseRef-Proprietary"
+authors = [{ name = "NEXX-R" }]
+
+# Base: the platform + the "cyber module" runtime, API and persistence.
+dependencies = [
+  "fastapi>=0.115,<1",            # HTTP API
+  "uvicorn[standard]>=0.32,<1",   # ASGI server + websockets
+  "psycopg[binary,pool]>=3.2,<4", # Postgres (dual graph + platform state)
+  "pydantic>=2.9,<3",             # typed DTOs / validation
+  "pydantic-settings>=2.6,<3",    # config (env + file)
+  "PyJWT>=2.9,<3",                # session tokens
+  "cryptography>=43,<45",         # AES-256-GCM secret sealing; security keys; JWT keys
+  "argon2-cffi>=23,<25",          # password / security-key hashing
+  "httpx>=0.27,<1",               # internal HTTP client (sandbox-scoped)
+  "dnspython>=2.7,<3",            # scope-gate DNS resolution
+  "anyio>=4.6,<5",                # structured concurrency / cancellation
+]
+
+[project.optional-dependencies]
+# Each extra maps to a build phase (see docs/00-MASTER-PLAN.md). Install as you reach it.
+runtime = [                       # the agent runtime
+  "anthropic>=0.39,<1",
+  "openai>=1.54,<3",              # OpenAI-compatible + local (Ollama/vLLM) via base_url
+  "jsonschema>=4.23,<5",
+]
+gate = [                          # command-safety parsing for the execution gate
+  "tree-sitter>=0.23,<1",
+  "tree-sitter-bash>=0.23,<1",
+]
+proxy = [                         # sandbox-internal recording proxy
+  "mitmproxy>=11,<12",
+]
+sandbox = [                       # isolated artifact execution
+  "docker>=7.1,<8",              # container-isolated sandbox runner
+]
+mcp = [                           # knowledge-layer transport
+  "mcp>=1.1,<2",
+]
+storage = [                       # artifact + archive storage
+  "boto3>=1.35,<2",
+]
+learning = [                      # self-improvement loop
+  "pyyaml>=6,<7",
+  "Pillow>=11,<12",
+]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-asyncio>=0.24,<1",
+  "pytest-httpx>=0.33,<1",
+  "mypy>=1.13,<2",
+  "ruff>=0.7,<1",
+]
+
+[project.scripts]
+nexxr = "nexxr.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nexxr", "nexxr.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+# E501: long lines are allowed (line-length is advisory here).
+# UP042: `(str, Enum)` is kept deliberately for explicit JSON-serialisable enums.
+# B008: FastAPI's `Depends(...)`/`Header(...)` in parameter defaults is idiomatic.
+ignore = ["E501", "UP042", "B008"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true   # optional backends (anthropic/openai/docker/brotli/psycopg) import lazily
+disallow_untyped_defs = false   # annotations are completed incrementally outside the strict scope
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+# The enforced strict gate is the contracts + the security-critical gate/guard surface.
+# See docs/06-TESTING-VERIFICATION.md.
+[[tool.mypy.overrides]]
+module = ["nexxr.contracts.*", "nexxr.gate.*", "nexxr.guard.*"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_any_generics = true
+warn_return_any = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

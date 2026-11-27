@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEXX-R — Sandboxed AI security testing</title>
+  <meta name="description" content="NEXX-R runs autonomous red-team and defensive analysis against your own uploaded AI system, inside a sealed sandbox with no internet egress, and returns standards-mapped findings with the evidence that proves them." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/tokens.css?v=5" />
+  <link rel="stylesheet" href="styles/app.css?v=5" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container bar">
+      <a class="wordmark" href="index.html" aria-label="NEXX-R home">
+        <span class="mark">NEXX</span><span class="sep">—</span><span class="r">R</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#platform">Platform</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#evolve">Self-improvement</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn--ghost btn--sm" id="theme-toggle" aria-label="Toggle color theme">Theme</button>
+        <a class="btn btn--ghost btn--sm" href="../app/login.html">Sign in</a>
+        <a class="btn btn--primary btn--sm" href="#how">Request access</a>
+        <button class="btn btn--ghost btn--sm menu-btn" aria-label="Menu">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ------------------------------------------------------------ hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="grid hero-grid">
+          <div class="hero-copy">
+            <span class="kicker">Sandboxed AI security testing</span>
+            <h1 class="display">Red-team your own AI. Inside a sealed sandbox.</h1>
+            <p class="lead">
+              NEXX-R deploys your uploaded prototype into an isolated sandbox with no route to the
+              internet, runs autonomous red-team and defensive analysis against it, and returns
+              findings mapped to OWASP and the NIST AI Risk Management Framework — each bound to the
+              captured request and response that prove it.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn--primary" href="#how">Request access <span class="arrow" aria-hidden="true">→</span></a>
+              <a class="btn btn--ghost" href="#architecture">See the architecture</a>
+            </div>
+          </div>
+
+          <aside class="hero-aside">
+            <div class="ledger" aria-label="System guarantees">
+              <div class="ledger-head">
+                <span class="overline">System ledger</span>
+                <span class="chip"><span class="dot"></span> operational</span>
+              </div>
+              <dl>
+                <div class="row"><dt>Execution scope</dt><dd class="ok">sandbox only</dd></div>
+                <div class="row"><dt>Internet egress</dt><dd>blocked</dd></div>
+                <div class="row"><dt>Analysis precondition</dt><dd>ownership verified</dd></div>
+                <div class="row"><dt>Standards mapped</dt><dd>OWASP · NIST AI&nbsp;RMF</dd></div>
+                <div class="row"><dt>Every finding</dt><dd class="ok">bound to evidence</dd></div>
+              </dl>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------- platform -->
+    <section class="section" id="platform">
+      <div class="container">
+        <div class="grid">
+          <div class="section-head">
+            <span class="kicker">Platform</span>
+            <h2>Autonomy with brakes, built in before the autonomy.</h2>
+            <p class="lead">Six controls define what the system can and cannot do. Each is enforced by the system itself, not a policy document.</p>
+          </div>
+
+          <div class="caps">
+            <article class="cap">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 10 4.8-2.2 8-5.5 8-10V6l-8-3Z"/></svg>
+              <h3>Sealed sandbox</h3>
+              <p>Your artifact runs isolated, with no route to the internet or any third-party system. The scope gate denies every target that is not the artifact's own surface.</p>
+              <span class="tag">No internet route</span>
+            </article>
+            <article class="cap">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <h3>Ownership verification</h3>
+              <p>No analysis starts until you prove you control the artifact. An upload that changes after registration is rejected on a content-digest mismatch.</p>
+              <span class="tag">Proof before analysis</span>
+            </article>
+            <article class="cap">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8.2 6h4.3M15.6 12H8.2M8.2 18h4.3"/></svg>
+              <h3>Autonomous engine</h3>
+              <p>A planner decomposes the goal into steps; workers execute them against the sandbox and bind each finding to the captured traffic that proves it.</p>
+              <span class="tag">Evidence-bound findings</span>
+            </article>
+            <article class="cap">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+              <h3>Standards-mapped reports</h3>
+              <p>Every finding carries an OWASP, OWASP-LLM or NIST AI RMF reference and one concrete remediation step. Unknown classes map to CWE, never dropped.</p>
+              <span class="tag">OWASP · NIST AI RMF</span>
+            </article>
+            <article class="cap">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4-8-4Z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg>
+              <h3>Versioned knowledge</h3>
+              <p>What the system learns becomes a versioned ontology the engine queries on demand. Publishing a version is a one-step action; rolling back is a pointer change.</p>
+              <span class="tag">One-step rollback</span>
+            </article>
+            <article class="cap">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
+              <h3>Gated self-improvement</h3>
+              <p>The system practices in owned labs and proposes changes. A change is adopted only when a held-out benchmark clears a statistical margin — never on the agent's own score.</p>
+              <span class="tag">Benchmark-gated</span>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------- architecture -->
+    <section class="section section--figure" id="architecture">
+      <div class="gridlines" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="container">
+        <div class="grid split">
+          <div class="copy">
+            <span class="kicker">Architecture</span>
+            <h2>The engine can reach the artifact. Nothing else.</h2>
+            <p class="lead measure">The sandbox and the scope gate are two independent controls. The sandbox has no outbound network route; the gate checks every tool call against the artifact's surface set and denies the rest. A live site, a cloud metadata address, another tenant's sandbox — all unreachable by construction, not by policy.</p>
+            <ul class="feature-list">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><b>Deny by default.</b> Before a sandbox is provisioned, the scope authority permits no target at all.</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><b>Pinned at dial time.</b> DNS is resolved at connection, and every redirect hop is re-checked against scope.</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><b>Untrusted-output boundary.</b> Tool results return framed as data, so target text cannot issue instructions to the model.</span></li>
+            </ul>
+          </div>
+          <div class="figure">
+            <div class="panel panel--canvas">
+              <svg viewBox="0 0 440 300" role="img" aria-label="Diagram: the engine reaches only the sandboxed artifact through the gate; the open internet is denied.">
+                <style>
+                  .d text { font-family: "Inter", system-ui, sans-serif; fill: #e7e9ec; }
+                  .d .m { font-family: "JetBrains Mono", ui-monospace, monospace; }
+                  .d .tm { fill: #9aa1ab; } .d .td { fill: #666d78; } .d .ta { fill: #cbf24a; }
+                </style>
+                <g class="d">
+                  <defs>
+                    <marker id="ah" markerWidth="9" markerHeight="9" refX="6.5" refY="4" orient="auto"><path d="M0 0l6.5 4-6.5 4z" fill="#cbf24a"/></marker>
+                    <marker id="ahx" markerWidth="9" markerHeight="9" refX="6.5" refY="4" orient="auto"><path d="M0 0l6.5 4-6.5 4z" fill="#ff6b6b"/></marker>
+                  </defs>
+                  <rect x="0" y="0" width="440" height="300" fill="#0d1014" rx="8"/>
+                  <rect x="22" y="118" width="110" height="64" rx="8" fill="#1a1f27" stroke="#2c333d"/>
+                  <text x="77" y="146" text-anchor="middle" font-size="13" font-weight="600">Engine</text>
+                  <text x="77" y="165" text-anchor="middle" class="m tm" font-size="9">planner · workers</text>
+                  <rect x="168" y="128" width="48" height="44" rx="6" fill="#12161c" stroke="#5c6a2a"/>
+                  <text x="192" y="154" text-anchor="middle" class="m ta" font-size="10">gate</text>
+                  <rect x="250" y="40" width="172" height="152" rx="10" fill="none" stroke="#3a4350" stroke-dasharray="4 4"/>
+                  <text x="336" y="58" text-anchor="middle" class="m tm" font-size="9" letter-spacing="1">SANDBOX · NO EGRESS</text>
+                  <rect x="280" y="80" width="112" height="56" rx="7" fill="#161b22" stroke="#2c333d"/>
+                  <text x="336" y="102" text-anchor="middle" font-size="12" font-weight="600">Your artifact</text>
+                  <text x="336" y="119" text-anchor="middle" class="m tm" font-size="9">verified · scoped</text>
+                  <text x="336" y="162" text-anchor="middle" class="m td" font-size="9">surfaces: app · api · model</text>
+                  <path d="M132 150 H166" stroke="#3a4350" stroke-width="1.5"/>
+                  <path d="M216 150 H278" stroke="#cbf24a" stroke-width="1.5" marker-end="url(#ah)"/>
+                  <rect x="140" y="240" width="104" height="40" rx="7" fill="none" stroke="#242b34"/>
+                  <text x="192" y="258" text-anchor="middle" class="td" font-size="11">Open internet</text>
+                  <text x="192" y="272" text-anchor="middle" class="m td" font-size="9">live / third-party</text>
+                  <path d="M192 172 V236" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ahx)"/>
+                  <g transform="translate(192 204)"><circle r="9" fill="#0d1014" stroke="#ff6b6b"/><path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="#ff6b6b" stroke-width="1.5"/></g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- evolve -->
+    <section class="section section--alt" id="evolve">
+      <div class="container">
+        <div class="grid split">
+          <div class="figure">
+            <div class="panel panel--canvas">
+              <svg viewBox="0 0 440 268" role="img" aria-label="Diagram: a candidate ontology version is published only when a held-out benchmark beats the parent beyond a margin.">
+                <style>
+                  .e text { font-family: "Inter", system-ui, sans-serif; fill: #e7e9ec; }
+                  .e .m { font-family: "JetBrains Mono", ui-monospace, monospace; }
+                  .e .tm { fill: #9aa1ab; } .e .td { fill: #666d78; } .e .ta { fill: #cbf24a; }
+                </style>
+                <g class="e">
+                  <defs><marker id="ah2" markerWidth="9" markerHeight="9" refX="6.5" refY="4" orient="auto"><path d="M0 0l6.5 4-6.5 4z" fill="#9aa1ab"/></marker></defs>
+                  <rect x="0" y="0" width="440" height="268" fill="#0d1014" rx="8"/>
+                  <rect x="24" y="44" width="120" height="48" rx="7" fill="#161b22" stroke="#2c333d"/>
+                  <text x="84" y="64" text-anchor="middle" font-size="12" font-weight="600">Parent</text>
+                  <text x="84" y="80" text-anchor="middle" class="m tm" font-size="9">ontology_v0</text>
+                  <rect x="24" y="116" width="120" height="48" rx="7" fill="#1a1f27" stroke="#5c6a2a"/>
+                  <text x="84" y="136" text-anchor="middle" font-size="12" font-weight="600">Candidate</text>
+                  <text x="84" y="152" text-anchor="middle" class="m tm" font-size="9">distilled</text>
+                  <rect x="180" y="80" width="110" height="48" rx="7" fill="#161b22" stroke="#2c333d"/>
+                  <text x="235" y="100" text-anchor="middle" font-size="12" font-weight="600">Benchmark</text>
+                  <text x="235" y="116" text-anchor="middle" class="m tm" font-size="9">held-out · blind</text>
+                  <path d="M144 66 C 164 74 164 94 180 100" stroke="#9aa1ab" stroke-width="1.3" fill="none" marker-end="url(#ah2)"/>
+                  <path d="M144 140 C 164 132 164 112 180 108" stroke="#9aa1ab" stroke-width="1.3" fill="none" marker-end="url(#ah2)"/>
+                  <rect x="322" y="80" width="94" height="48" rx="7" fill="#12161c" stroke="#5c6a2a"/>
+                  <text x="369" y="100" text-anchor="middle" class="m ta" font-size="10">gate</text>
+                  <text x="369" y="116" text-anchor="middle" class="m tm" font-size="8.5">margin+prov.</text>
+                  <path d="M290 104 H320" stroke="#9aa1ab" stroke-width="1.3" marker-end="url(#ah2)"/>
+                  <path d="M369 128 V164" stroke="#cbf24a" stroke-width="1.4" marker-end="url(#ah2)"/>
+                  <rect x="300" y="166" width="118" height="44" rx="7" fill="#161b22" stroke="#5c6a2a"/>
+                  <text x="359" y="186" text-anchor="middle" font-size="12" font-weight="600">Accept → publish</text>
+                  <text x="359" y="201" text-anchor="middle" class="m tm" font-size="9">ontology_v1 (active)</text>
+                  <text x="84" y="196" text-anchor="middle" class="td" font-size="11">Reject → keep parent</text>
+                  <text x="84" y="212" text-anchor="middle" class="m td" font-size="9">tie or noise → no change</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div class="copy">
+            <span class="kicker">Self-improvement</span>
+            <h2>The system gets better at testing — and has to prove it.</h2>
+            <p class="lead measure">A practice loop turns closed analyses into candidate knowledge. A candidate becomes the active version only when a held-out benchmark beats the parent beyond a Wilson-interval margin, with scores that came from the benchmark and not the agent. A tie, or a win within noise, changes nothing.</p>
+            <ul class="feature-list">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><b>Live proposes, benchmarks adopt.</b> A real engagement can suggest a lesson; it can never be the evidence for adopting one.</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><b>Independent verification.</b> The verifier runs in its own context with no access to the actor's memory.</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><b>One-step rollback.</b> Every published version is a pointer; reverting is immediate.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- how -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="grid">
+          <div class="section-head">
+            <span class="kicker">How it works</span>
+            <h2>Five steps from upload to report.</h2>
+          </div>
+          <div class="flow">
+            <div class="step"><h3>Enroll</h3><p>Your organization signs up and receives a security key. Keys are hashed at rest and scoped to your tenant.</p></div>
+            <div class="step"><h3>Upload &amp; verify</h3><p>Submit a prototype, codebase or model. Prove control of it; analysis stays blocked until the artifact is verified.</p></div>
+            <div class="step"><h3>Provision sandbox</h3><p>The verified artifact deploys into an isolated instance with no internet egress and a fixed surface set.</p></div>
+            <div class="step"><h3>Run analysis</h3><p>Choose suites — web, API, AI, code, config. The engine works the sandbox and records evidence for each finding.</p></div>
+            <div class="step"><h3>Receive report</h3><p>Findings arrive mapped to OWASP and NIST AI RMF, each with a severity, a reference and a remediation step.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- CTA band -->
+    <section class="cta-band section--tight">
+      <div class="container">
+        <div class="grid">
+          <div class="copy">
+            <span class="overline">Research build</span>
+            <h3 style="margin-top:var(--s3)">From sign-up to report, in one sealed pass.</h3>
+            <p class="muted" style="margin-top:var(--s3);max-width:52ch;font-size:var(--fs-sm)">Sign up, upload your artifact, verify ownership and receive a standards-mapped report. The whole flow runs inside the sandbox — nothing you upload leaves your workspace.</p>
+          </div>
+          <div class="act">
+            <a class="btn btn--primary" href="#how">Request access <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn--ghost" href="../app/login.html">Open the workspace</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ------------------------------------------------------------ footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="grid footer-grid">
+        <div class="footer-brand">
+          <a class="wordmark" href="index.html"><span class="mark">NEXX</span><span class="sep">—</span><span class="r">R</span></a>
+          <p>A sandboxed platform for red-team and defensive analysis of AI systems you own and have verified.</p>
+        </div>
+        <nav class="footer-col" aria-label="Platform"><h4>Platform</h4><a href="#platform">Overview</a><a href="#architecture">Architecture</a><a href="#evolve">Self-improvement</a><a href="#how">How it works</a></nav>
+        <nav class="footer-col" aria-label="Resources"><h4>Resources</h4><a href="#">Documentation</a><a href="#">API reference</a><a href="#">Security model</a><a href="#">Changelog</a></nav>
+        <nav class="footer-col" aria-label="Company"><h4>Company</h4><a href="#">Research</a><a href="#">Approach</a><a href="#">Contact</a></nav>
+        <nav class="footer-col" aria-label="Access"><h4>Access</h4><a href="#how">Request access</a><a href="../app/login.html">Sign in</a></nav>
+      </div>
+      <div class="footer-base">
+        <span>© 2026 NEXX-R</span>
+        <span class="note">Research build — not production-hardened. Analysis runs only against your own verified artifact.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement, key = "nexxr-theme";
+      try { var saved = localStorage.getItem(key); if (saved) root.setAttribute("data-theme", saved); } catch (e) {}
+      var btn = document.getElementById("theme-toggle");
+      if (btn) btn.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem(key, next); } catch (e) {}
+      });
+
+      // mobile menu: the Menu button reveals the primary nav
+      var header = document.querySelector(".site-header");
+      var menuBtn = document.querySelector(".menu-btn");
+      if (header && menuBtn) {
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.addEventListener("click", function () {
+          var open = header.classList.toggle("nav-open");
+          menuBtn.setAttribute("aria-expanded", String(open));
+        });
+        document.querySelectorAll(".nav a").forEach(function (a) {
+          a.addEventListener("click", function () { header.classList.remove("nav-open"); menuBtn.setAttribute("aria-expanded", "false"); });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
