@@ -20,6 +20,7 @@ from .ontology import InProcessOntologyClient, OntologyWorkspace
 from .redteam import EngineAnalysisOrchestrator
 from .reporting import ReportBuilder
 from .sandbox import LocalSandboxProvider
+from .scan import ScanRunner, ScanStore
 
 
 @dataclass
@@ -31,6 +32,8 @@ class AssembledSystem:
     orchestrator: EngineAnalysisOrchestrator
     report_builder: ReportBuilder
     ontology: InProcessOntologyClient | None
+    scan_store: ScanStore
+    scan_runner: ScanRunner
 
 
 def assemble(
@@ -53,9 +56,12 @@ def assemble(
         planner_factory=planner_factory, worker_factory=worker_factory, engine=engine
     )
     report_builder = ReportBuilder(orchestrator.findings_for)
+    scan_store = ScanStore()
+    scan_runner = ScanRunner(scan_store)
     app = create_app(
         accounts=accounts, intake=intake, sandbox_provider=sandbox_provider,
         orchestrator=orchestrator, report_builder=report_builder, blob_dir=blob_dir,
-        demo=demo,
+        demo=demo, scan_store=scan_store, scan_runner=scan_runner,
     )
-    return AssembledSystem(app, accounts, intake, sandbox_provider, orchestrator, report_builder, ontology)
+    return AssembledSystem(app, accounts, intake, sandbox_provider, orchestrator,
+                           report_builder, ontology, scan_store, scan_runner)

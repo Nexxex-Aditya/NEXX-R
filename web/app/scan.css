@@ -1,0 +1,88 @@
+/* NEXX-R scan workspace — a restrained developer-tool layer over the shared tokens.
+   Red = verified failure, amber = incomplete coverage / unknown, green = completed pass;
+   every colour is paired with a text label. Monospace for paths and build IDs. The
+   findings table and evidence panel lead; charts are avoided. */
+
+/* ---------------------------------------------------------------- verdict */
+.verdict { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px 18px; background: var(--surface); }
+.verdict .mark { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  font-family: var(--font-mono); font-weight: 700; font-size: 0.9rem; flex: none; }
+.verdict .label { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.verdict .explain { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+.verdict--pass { border-color: color-mix(in oklab, var(--ok) 45%, transparent); }
+.verdict--pass .mark { background: color-mix(in oklab, var(--ok) 18%, transparent); color: var(--ok); }
+.verdict--pass .label { color: var(--ok); }
+.verdict--fail { border-color: color-mix(in oklab, var(--crit) 45%, transparent); }
+.verdict--fail .mark { background: color-mix(in oklab, var(--crit) 18%, transparent); color: var(--crit); }
+.verdict--fail .label { color: var(--crit); }
+.verdict--insufficient { border-color: color-mix(in oklab, var(--warn) 45%, transparent); }
+.verdict--insufficient .mark { background: color-mix(in oklab, var(--warn) 18%, transparent); color: var(--warn); }
+.verdict--insufficient .label { color: var(--warn); }
+
+/* compact verdict chip for tables */
+.vchip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono);
+  font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 6px;
+  border: 1px solid var(--line); }
+.vchip::before { content: ""; width: 7px; height: 7px; border-radius: 2px; }
+.vchip--pass { color: var(--ok); } .vchip--pass::before { background: var(--ok); }
+.vchip--fail { color: var(--crit); } .vchip--fail::before { background: var(--crit); }
+.vchip--insufficient { color: var(--warn); } .vchip--insufficient::before { background: var(--warn); }
+.vchip--none { color: var(--text-dim); } .vchip--none::before { background: var(--text-dim); }
+
+/* ---------------------------------------------------------------- coverage */
+.coverage { display: grid; gap: 7px; }
+.coverage .cov-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.coverage .cov-text { font-weight: 600; font-size: 0.95rem; }
+.coverage .cov-sub { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); }
+.cov-bar { height: 8px; border-radius: 999px; background: color-mix(in oklab, var(--warn) 30%, var(--surface-2));
+  overflow: hidden; display: flex; }
+.cov-bar .done { background: var(--ok); height: 100%; }
+.cov-bar.full { background: var(--surface-2); }
+
+/* ---------------------------------------------------------------- checks table */
+.oc { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono);
+  font-size: 0.68rem; font-weight: 600; padding: 2px 8px; border-radius: 5px; }
+.oc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+.oc--pass { color: var(--ok); background: color-mix(in oklab, var(--ok) 12%, transparent); } .oc--pass::before { background: var(--ok); }
+.oc--fail { color: var(--crit); background: color-mix(in oklab, var(--crit) 14%, transparent); } .oc--fail::before { background: var(--crit); }
+.oc--error { color: var(--warn); background: color-mix(in oklab, var(--warn) 14%, transparent); } .oc--error::before { background: var(--warn); }
+.oc--unavailable, .oc--unsupported, .oc--skipped { color: var(--text-dim); background: var(--surface-2); } .oc--unavailable::before, .oc--unsupported::before, .oc--skipped::before { background: var(--text-dim); }
+
+/* ---------------------------------------------------------------- evidence panel */
+.evidence { font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap;
+  word-break: break-word; background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 8px;
+  padding: 12px 14px; color: var(--text); overflow-x: auto; max-height: 320px; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; font-size: 0.82rem; }
+.kv dt { color: var(--text-muted); } .kv dd { margin: 0; }
+.path { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text); }
+
+/* ---------------------------------------------------------------- compare states */
+.cs { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono);
+  font-size: 0.68rem; font-weight: 600; padding: 2px 8px; border-radius: 5px; }
+.cs::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+.cs--fixed { color: var(--ok); } .cs--fixed::before { background: var(--ok); }
+.cs--present { color: var(--crit); } .cs--present::before { background: var(--crit); }
+.cs--could_not_verify { color: var(--warn); } .cs--could_not_verify::before { background: var(--warn); }
+.cs--new { color: var(--info); } .cs--new::before { background: var(--info); }
+
+/* ---------------------------------------------------------------- findings master/detail */
+.fd { display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: start; }
+.fd .panel { position: sticky; top: 0; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.filters select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px;
+  padding: 6px 10px; color: var(--text); font: inherit; font-size: 0.8rem; }
+.table tbody tr.sel { background: var(--accent-wash); }
+.table tbody tr.pick { cursor: pointer; }
+
+/* ---------------------------------------------------------------- upload */
+.drop { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 22px; text-align: center;
+  color: var(--text-muted); font-size: 0.85rem; background: var(--surface-2); }
+.drop input { display: none; }
+.modal-back { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 70; display: grid; place-items: center; padding: 20px; }
+.modal { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px;
+  width: 100%; max-width: 440px; padding: 20px; }
+.modal h3 { font-size: 1rem; margin-bottom: 6px; }
+
+/* keyboard affordance + reduced motion already handled by tokens */
+@media (max-width: 900px) { .fd { grid-template-columns: 1fr; } .fd .panel { position: static; } }

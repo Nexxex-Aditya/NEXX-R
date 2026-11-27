@@ -72,7 +72,7 @@
         NEXXR.setKey(keyval);
         // Validate the key against the backend; the workspace then loads live data.
         NEXXR.me().then(function () {
-          window.location.href = "index.html";
+          window.location.href = "projects.html";
         }).catch(function (e2) {
           btn.textContent = "Sign in"; btn.disabled = false;
           NEXXR.clearKey();

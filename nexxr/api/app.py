@@ -61,7 +61,8 @@ async def require_org(
 
 
 def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_builder, blob_dir: str,
-               cors_origins: list[str] | None = None, demo: bool = True) -> FastAPI:
+               cors_origins: list[str] | None = None, demo: bool = True,
+               scan_store=None, scan_runner=None) -> FastAPI:
     app = FastAPI(title="NEXX-R", version="0.0.1")
     # The browser workspace calls this API from a different local origin. The security key
     # travels in an Authorization/X-Security-Key header (not a cookie), so a permissive
@@ -251,5 +252,11 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
         return {"artifacts": len(artifacts), "sandboxes_active": active,
                 "runs_total": len(rids), "runs_done": done,
                 "findings_total": sum(by_sev.values()), "by_severity": by_sev}
+
+    # Defensive-scan workflow + owner console (projects, builds, runs, verdicts).
+    if scan_store is not None and scan_runner is not None:
+        from .scan_routes import register_scan_routes
+        register_scan_routes(app, store=scan_store, runner=scan_runner,
+                             blob_dir=blob_dir, require_org=require_org)
 
     return app

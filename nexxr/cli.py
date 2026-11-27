@@ -92,7 +92,58 @@ def _seed_demo(app) -> str:
                         json={"token": art["challenge"]}, headers=headers)
             sbx = client.post(f"/artifacts/{art['id']}/sandbox", headers=headers).json()["sandbox_id"]
             client.post("/runs", json={"sandbox_id": sbx, "suites": suites}, headers=headers)
+        _seed_scan_workflow(app, client, headers, org)
     return key
+
+
+def _seed_scan_workflow(app, client, headers: dict, org_id: str) -> None:
+    """Seed the defensive-scan demo with real scanner runs: a project with a defective
+    build (FAIL on a HIGH shell-injection), a repaired build (PASS with low advisories),
+    and an interrupted scan (INSUFFICIENT). Mark the demo org as the sole owner and queue
+    a couple of access requests for the owner console."""
+    import base64
+    import io
+    import secrets as _secrets
+    import time as _time
+    import zipfile
+
+    def _zip(files: dict) -> str:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            for path, content in files.items():
+                zf.writestr(path, content)
+        return base64.b64encode(buf.getvalue()).decode()
+
+    defective = (
+        'import subprocess\nAPI_TOKEN = "sk_live_demo_do_not_use"\n\n\n'
+        "def run(cmd):\n    subprocess.call(cmd, shell=True)\n"
+    )
+    repaired = (
+        "import shlex\nimport subprocess\n\n\n"
+        "def run(cmd):\n    subprocess.run(shlex.split(cmd), check=True)\n"
+    )
+
+    prj = client.post("/projects", json={"name": "checkout-service"}, headers=headers).json()["id"]
+    b_def = client.post(f"/projects/{prj}/builds",
+                        json={"filename": "checkout-1.0.0.zip", "content_b64": _zip({"app/commands.py": defective})},
+                        headers=headers).json()
+    b_fix = client.post(f"/projects/{prj}/builds",
+                        json={"filename": "checkout-1.0.1.zip", "content_b64": _zip({"app/commands.py": repaired})},
+                        headers=headers).json()
+    client.post(f"/projects/{prj}/runs", json={"build_id": b_def["id"]}, headers=headers)                     # FAIL
+    client.post(f"/projects/{prj}/runs", json={"build_id": b_fix["id"]}, headers=headers)                     # PASS
+    client.post(f"/projects/{prj}/runs", json={"build_id": b_def["id"], "timeout_s": 0.01}, headers=headers)  # INSUFFICIENT
+    client.post("/projects", json={"name": "new-service"}, headers=headers)   # empty project -> empty state
+
+    app.state.owner_org_id = org_id   # the demo org is bootstrapped as the sole owner
+    for name, note in [
+        ("fintech-labs", "Evaluating NEXX-R for our payments monorepo."),
+        ("acme-ml", "Model-serving repo; need the AI red-team suite."),
+    ]:
+        app.state.access_requests.append({
+            "id": f"req_{_secrets.token_hex(4)}", "org_id": f"org_{_secrets.token_hex(4)}",
+            "org": name, "note": note, "state": "requested", "at": _time.time(),
+        })
 
 
 def _production_prerequisites() -> list[tuple[str, str, bool]]:
@@ -137,9 +188,10 @@ def serve(host: str, port: int, seed: bool = False, production: bool = False) ->
     system = assemble(blob_dir=tmp, planner_factory=_demo_planner, worker_factory=_demo_worker, demo=True)
     bar = "=" * 72
     print(bar)
-    print("  NEXX-R DEMO MODE - scripted providers, synthetic findings, local runner.")
-    print("  This is NOT a real security scan. Do not upload real private projects.")
-    print("  Hosted/real use is gated behind `nexxr serve --production`.")
+    print("  NEXX-R DEMO MODE - demo data on the local (non-isolating) runner.")
+    print("  The scan workflow runs the REAL pinned scanner (Bandit) on SYNTHETIC sample")
+    print("  projects; the legacy engine path uses scripted providers. Do not upload real")
+    print("  private projects. Hosted use is gated behind `nexxr serve --production`.")
     print(bar)
     if seed:
         key = _seed_demo(system.app)
