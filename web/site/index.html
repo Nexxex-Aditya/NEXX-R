@@ -8,15 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/tokens.css?v=4" />
-  <link rel="stylesheet" href="styles/app.css?v=4" />
+  <link rel="stylesheet" href="styles/tokens.css?v=5" />
+  <link rel="stylesheet" href="styles/app.css?v=5" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="container bar">
-      <a class="wordmark" href="/" aria-label="NEXX-R home">
+      <a class="wordmark" href="index.html" aria-label="NEXX-R home">
         <span class="mark">NEXX</span><span class="sep">—</span><span class="r">R</span>
       </a>
       <nav class="nav" aria-label="Primary">
@@ -27,6 +27,7 @@
       </nav>
       <div class="nav-actions">
         <button class="btn btn--ghost btn--sm" id="theme-toggle" aria-label="Toggle color theme">Theme</button>
+        <a class="btn btn--ghost btn--sm" href="../app/login.html">Sign in</a>
         <a class="btn btn--primary btn--sm" href="#how">Request access</a>
         <button class="btn btn--ghost btn--sm menu-btn" aria-label="Menu">Menu</button>
       </div>
@@ -64,7 +65,7 @@
                 <div class="row"><dt>Internet egress</dt><dd>blocked</dd></div>
                 <div class="row"><dt>Analysis precondition</dt><dd>ownership verified</dd></div>
                 <div class="row"><dt>Standards mapped</dt><dd>OWASP · NIST AI&nbsp;RMF</dd></div>
-                <div class="row"><dt>Core test suite</dt><dd class="ok">245 passing</dd></div>
+                <div class="row"><dt>Every finding</dt><dd class="ok">bound to evidence</dd></div>
               </dl>
             </div>
           </aside>
@@ -79,7 +80,7 @@
           <div class="section-head">
             <span class="kicker">Platform</span>
             <h2>Autonomy with brakes, built in before the autonomy.</h2>
-            <p class="lead">Six controls define what the engine can and cannot do. Each is enforced in code and covered by a test — not a policy page.</p>
+            <p class="lead">Six controls define what the system can and cannot do. Each is enforced by the system itself, not a policy document.</p>
           </div>
 
           <div class="caps">
@@ -87,37 +88,37 @@
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 10 4.8-2.2 8-5.5 8-10V6l-8-3Z"/></svg>
               <h3>Sealed sandbox</h3>
               <p>Your artifact runs isolated, with no route to the internet or any third-party system. The scope gate denies every target that is not the artifact's own surface.</p>
-              <span class="tag">nexxr/sandbox · gate</span>
+              <span class="tag">No internet route</span>
             </article>
             <article class="cap">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
               <h3>Ownership verification</h3>
               <p>No analysis starts until you prove you control the artifact. An upload that changes after registration is rejected on a content-digest mismatch.</p>
-              <span class="tag">nexxr/intake</span>
+              <span class="tag">Proof before analysis</span>
             </article>
             <article class="cap">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8.2 6h4.3M15.6 12H8.2M8.2 18h4.3"/></svg>
               <h3>Autonomous engine</h3>
               <p>A planner decomposes the goal into steps; workers execute them against the sandbox and bind each finding to the captured traffic that proves it.</p>
-              <span class="tag">nexxr/engine · agent</span>
+              <span class="tag">Evidence-bound findings</span>
             </article>
             <article class="cap">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
               <h3>Standards-mapped reports</h3>
               <p>Every finding carries an OWASP, OWASP-LLM or NIST AI RMF reference and one concrete remediation step. Unknown classes map to CWE, never dropped.</p>
-              <span class="tag">nexxr/defense · reporting</span>
+              <span class="tag">OWASP · NIST AI RMF</span>
             </article>
             <article class="cap">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4-8-4Z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg>
               <h3>Versioned knowledge</h3>
               <p>What the system learns becomes a versioned ontology the engine queries on demand. Publishing a version is a one-step action; rolling back is a pointer change.</p>
-              <span class="tag">nexxr/ontology · mcp</span>
+              <span class="tag">One-step rollback</span>
             </article>
             <article class="cap">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
               <h3>Gated self-improvement</h3>
               <p>The system practices in owned labs and proposes changes. A change is adopted only when a held-out benchmark clears a statistical margin — never on the agent's own score.</p>
-              <span class="tag">nexxr/learning · benchmark</span>
+              <span class="tag">Benchmark-gated</span>
             </article>
           </div>
         </div>
@@ -258,12 +259,12 @@
         <div class="grid">
           <div class="copy">
             <span class="overline">Research build</span>
-            <h3 style="margin-top:var(--s3)">See the whole flow run in one command.</h3>
-            <p class="muted" style="margin-top:var(--s3);max-width:52ch;font-size:var(--fs-sm)"><code>nexxr selfcheck</code> drives sign-up, upload, verification, sandbox and report in-process — no keys, no external services.</p>
+            <h3 style="margin-top:var(--s3)">From sign-up to report, in one sealed pass.</h3>
+            <p class="muted" style="margin-top:var(--s3);max-width:52ch;font-size:var(--fs-sm)">Sign up, upload your artifact, verify ownership and receive a standards-mapped report. The whole flow runs inside the sandbox — nothing you upload leaves your workspace.</p>
           </div>
           <div class="act">
             <a class="btn btn--primary" href="#how">Request access <span class="arrow" aria-hidden="true">→</span></a>
-            <a class="btn btn--ghost" href="#architecture">Read the docs</a>
+            <a class="btn btn--ghost" href="../app/login.html">Open the workspace</a>
           </div>
         </div>
       </div>
@@ -275,13 +276,13 @@
     <div class="container">
       <div class="grid footer-grid">
         <div class="footer-brand">
-          <a class="wordmark" href="/"><span class="mark">NEXX</span><span class="sep">—</span><span class="r">R</span></a>
+          <a class="wordmark" href="index.html"><span class="mark">NEXX</span><span class="sep">—</span><span class="r">R</span></a>
           <p>A sandboxed platform for red-team and defensive analysis of AI systems you own and have verified.</p>
         </div>
         <nav class="footer-col" aria-label="Platform"><h4>Platform</h4><a href="#platform">Overview</a><a href="#architecture">Architecture</a><a href="#evolve">Self-improvement</a><a href="#how">How it works</a></nav>
         <nav class="footer-col" aria-label="Resources"><h4>Resources</h4><a href="#">Documentation</a><a href="#">API reference</a><a href="#">Security model</a><a href="#">Changelog</a></nav>
         <nav class="footer-col" aria-label="Company"><h4>Company</h4><a href="#">Research</a><a href="#">Approach</a><a href="#">Contact</a></nav>
-        <nav class="footer-col" aria-label="Access"><h4>Access</h4><a href="#how">Request access</a><a href="#">Sign in</a></nav>
+        <nav class="footer-col" aria-label="Access"><h4>Access</h4><a href="#how">Request access</a><a href="../app/login.html">Sign in</a></nav>
       </div>
       <div class="footer-base">
         <span>© 2026 NEXX-R</span>

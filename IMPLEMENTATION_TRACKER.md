@@ -34,12 +34,12 @@ Checkpoint: `takeover/baseline` branch. Baseline commit `597e6fb`; audit-fix com
 | --- | --- | --- | --- |
 | 08 | Read Unslop skill + analyze SentinelOne/Cloudflare refs | ✔️ | `DESIGN_RESEARCH.md` — both sites studied in-browser; principles extracted |
 | 09 | NEXX-R brand identity + design system | ✔️ | `DESIGN_SYSTEM.md` + `web/site/styles/tokens.css` — graphite/off-white/signal-lime, Swiss grid, dark+light |
-| 10 | Public website | 🟨 | **homepage built + browser-verified** (`web/site/index.html`); Platform/Architecture/Docs/Account pages pending |
-| 11 | Authenticated app shell | ⬜ | React+Vite+TS under `web/app/` (stack chosen; see UI_ARCHITECTURE.md) |
-| 12 | Dashboards (Overview/Agent/Workflow/Graph/Ontology/Learning/Environment/Records) | ⬜ | connect to real API |
+| 10 | Public website | 🟨 | homepage built + browser-verified (`web/site/index.html`); **de-technicalized** (removed module paths, test counts, CLI command from public copy); capability cards reworked into cards with depth; links to workspace added. Platform/Architecture/Docs pages pending |
+| 11 | Authenticated app shell | 🧪 | **built** — `web/app/styles/shell.css` + `app.js` (sidebar, topbar, mobile drawer, theme, cards, stat tiles, charts, meters, tables, timeline, severity chips). Static HTML sharing `site/styles/tokens.css`; React migration deferred (see UI_ARCHITECTURE.md). Browser-verified desktop + mobile |
+| 12 | Dashboards | 🧪 | **built + browser-verified**: Overview, Agent Observatory, Ontology Studio, Environment (sandbox pool), Reports (findings + OWASP/NIST mapping), Settings (security keys/approval policy), sign-in. Data labeled representative; **real API wiring pending** (`/orgs`,`/artifacts`,`/runs`,`/runs/{id}/report` + new monitoring endpoints) |
 | 13 | Frontend↔backend integration matrix | 🟨 | `FRONTEND_STATUS.md` — matrix started; app endpoints pending |
 | 14 | Accessibility (WCAG 2.2 AA) + performance | ⬜ | baseline in place (focus, landmarks, reduced-motion); audit pending |
-| 15 | Browser visual QA @ 5 breakpoints + Unslop review | 🟨 | homepage QA'd @ desktop + 375px; 1440/1280/768 + full 5-breakpoint pass pending → `UI_QUALITY_AUDIT.md` |
+| 15 | Browser visual QA @ 5 breakpoints + Unslop review | 🟨 | homepage + all 7 app pages QA'd @ 1440 desktop and 390 mobile (nav drawer, responsive grids verified); 1280/768 tablet pass + full Unslop copy review pending → `UI_QUALITY_AUDIT.md` |
 
 ## Part F — Testing & deployment
 
