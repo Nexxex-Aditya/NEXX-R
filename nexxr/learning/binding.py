@@ -62,6 +62,7 @@ class EngineLearningHooks:
         exploration = InMemoryExplorationStore()
         intent_id = await exploration.add_intent({"text": direction}, 0, [], "curriculum")
         intent = await exploration.node_detail(intent_id)
+        assert intent is not None  # just created on the line above
         return LabEnv(sandbox, exploration, InMemoryAssetStore(), InMemoryFindingRecorder(), intent)
 
     async def release_environment(self, environment: LabEnv) -> None:
@@ -102,6 +103,8 @@ class EngineLearningHooks:
 
     # --- memory = an ontology Candidate -------------------------------------
     async def _distill(self, environment: LabEnv, memory: Any) -> str:
+        # Invariant: only reached from actor_learn when a workspace is configured.
+        assert self._workspace is not None, "_distill requires an ontology workspace"
         parent = memory if isinstance(memory, str) and memory else self._workspace.active_version()
         base = self._workspace.load_version(parent) if parent else SemanticStore(version="base")
         candidate = SemanticStore(version=f"candidate_{secrets.token_hex(6)}")

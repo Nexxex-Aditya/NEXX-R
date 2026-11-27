@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
 from nexxr.contracts.hooks import Decider, Decision, HookChain, HookEvent, HookResult
 from nexxr.contracts.tools import ToolContext, ToolResult
@@ -58,7 +57,7 @@ async def test_multi_turn_tool_loop_then_end() -> None:
 
 async def test_tool_output_is_framed_as_untrusted() -> None:
     provider = FakeProvider([tool_response("echo", {"text": "SECRET-OUTPUT"}), text_response("ok")])
-    result = await run_agent(
+    await run_agent(
         provider=provider, system="s", user_input="go", context=_ctx(), tools=[RecordingTool()]
     )
     # the second request the model saw must contain the framed tool result

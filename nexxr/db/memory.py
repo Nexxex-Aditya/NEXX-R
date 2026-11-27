@@ -13,7 +13,7 @@ import secrets as _secrets
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..contracts.stores import Asset, Finding, Node, NodeKind, NODE_STATES
+from ..contracts.stores import NODE_STATES, Asset, Finding, Node, NodeKind
 
 
 def _dedup_key(obs: dict[str, Any]) -> str:

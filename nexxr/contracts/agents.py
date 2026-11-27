@@ -11,8 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from .hooks import Hook
+from .hooks import Hook, HookChain
 from .stores import AssetStore, ExplorationStore, FindingRecorder, Node
+
+# A role accepts a single hook, a ready-made chain, or nothing. The engine passes a
+# HookChain (the assembled guard); the learning loop may pass a single Hook; tests pass
+# None. Roles normalise via `nexxr.agent._util.as_chain`.
+RoleHooks = Hook | HookChain | None
 
 
 @dataclass(frozen=True)
@@ -57,7 +62,7 @@ class Planner(Protocol):
         exploration: ExplorationStore,
         goal: str,
         triggers: list[TriggerEvent],
-        hooks: Hook | None,
+        hooks: RoleHooks,
         emit: Emit,
     ) -> PlanOutcome: ...
 
@@ -77,7 +82,7 @@ class Worker(Protocol):
         exploration: ExplorationStore,
         findings: FindingRecorder,
         intent: Node,
-        hooks: Hook,
+        hooks: RoleHooks,
         emit: Emit,
     ) -> WriteCounts: ...
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ..contracts.agents import WriteCounts
-from ..contracts.hooks import Hook
+from ..contracts.hooks import Hook, HookChain
 from ..contracts.llm import LLMProvider
 from ..contracts.ontology import OntologyClient
 from ..contracts.stores import AssetStore, ExplorationStore, FindingRecorder, Node
@@ -49,7 +49,7 @@ class Worker:
         exploration: ExplorationStore,
         findings: FindingRecorder,
         intent: Node,
-        hooks: Hook | None,
+        hooks: Hook | HookChain | None,
         emit,
     ) -> WriteCounts:
         counts = WorkCounts()

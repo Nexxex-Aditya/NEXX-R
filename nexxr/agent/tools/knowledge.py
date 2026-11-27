@@ -12,7 +12,7 @@ import json
 from typing import Any
 
 from ...contracts.ontology import OntologyClient
-from ...contracts.tools import ToolContext
+from ...contracts.tools import ToolContext, ToolResult
 from .base import FunctionTool, object_schema, ok
 
 _STR = {"type": "string"}
@@ -20,13 +20,13 @@ _INT = {"type": "integer"}
 
 
 def knowledge_tools(ontology: OntologyClient) -> list[FunctionTool]:
-    async def browse(ctx: ToolContext, args: dict[str, Any]) -> object:
+    async def browse(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         result = await ontology.browse_semantics(
             str(args.get("query", "")), str(args.get("kind", "term")), int(args.get("limit", 6) or 6)
         )
         return ok(json.dumps(result, ensure_ascii=False))
 
-    async def resolve(ctx: ToolContext, args: dict[str, Any]) -> object:
+    async def resolve(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         result = await ontology.resolve_semantics(
             list(args.get("mentions", [])), str(args.get("context", ""))
         )

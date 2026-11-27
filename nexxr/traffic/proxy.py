@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .model import CapturedRequest, CapturedResponse, Exchange
 from .rewrite import RewriteEngine
@@ -26,7 +26,7 @@ _DEFAULT_BODY_LIMIT = 256 * 1024
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _truncate(body: bytes, limit: int) -> bytes:

@@ -59,6 +59,7 @@ from .product import (
     VerificationStatus,
 )
 from .stores import (
+    NODE_STATES,
     Asset,
     AssetStore,
     EdgeKind,
@@ -66,7 +67,6 @@ from .stores import (
     Finding,
     FindingRecorder,
     Node,
-    NODE_STATES,
     NodeKind,
 )
 from .tools import Tool, ToolContext, ToolFn, ToolResult

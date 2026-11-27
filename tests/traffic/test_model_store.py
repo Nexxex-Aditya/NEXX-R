@@ -5,7 +5,7 @@ from __future__ import annotations
 import gzip
 import zlib
 
-from nexxr.traffic.model import CapturedRequest, CapturedResponse, Exchange, decode_body
+from nexxr.traffic.model import CapturedRequest, CapturedResponse, decode_body
 from nexxr.traffic.store import TrafficStore
 
 

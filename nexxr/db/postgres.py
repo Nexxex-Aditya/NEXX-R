@@ -12,7 +12,7 @@ from __future__ import annotations
 import secrets as _secrets
 from typing import Any
 
-from ..contracts.stores import Asset, Finding, Node, NodeKind, NODE_STATES
+from ..contracts.stores import NODE_STATES, Asset, Finding, Node, NodeKind
 from .migrate import run_migrations
 
 
@@ -23,7 +23,7 @@ class Database:
         self._dsn = dsn
         self._pool: Any = None
 
-    async def open(self) -> "Database":
+    async def open(self) -> Database:
         try:
             from psycopg_pool import AsyncConnectionPool
         except ImportError as exc:  # pragma: no cover - env-dependent

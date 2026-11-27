@@ -12,7 +12,6 @@ from collections.abc import AsyncIterator
 from ...contracts.llm import (
     LLMRequest,
     LLMResponse,
-    Message,
     ProviderError,
     StreamDone,
     StreamEvent,

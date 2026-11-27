@@ -81,8 +81,8 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
     async def issue_key(org_id: str) -> dict[str, Any]:
         try:
             key, plaintext = await accounts.issue_security_key(org_id)
-        except KeyError:
-            raise HTTPException(status_code=404, detail="no such organization")
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="no such organization") from exc
         return {"key_id": key.key_id, "key": plaintext}
 
     # ----------------------------------------------------------- intake
@@ -92,8 +92,8 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
         path.write_bytes(body.content.encode("utf-8"))
         try:
             artifact = await intake.upload(org.id, ArtifactKind(body.kind), str(path))
-        except ValueError:
-            raise HTTPException(status_code=400, detail="invalid artifact kind")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid artifact kind") from exc
         if body.surfaces:
             intake.set_surfaces(artifact.id, body.surfaces)
         return {"id": artifact.id, "verification": artifact.verification.value,
@@ -132,8 +132,8 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
             raise HTTPException(status_code=409, detail="sandbox not ready")
         try:
             suites = [Suite(s) for s in body.suites]
-        except ValueError:
-            raise HTTPException(status_code=400, detail="invalid suite")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid suite") from exc
         run = await orchestrator.start_run(sandbox, suites)
         app.state.run_owner[run.id] = org.id
         return {"run_id": run.id, "status": run.status, "suites": [s.value for s in run.suites]}

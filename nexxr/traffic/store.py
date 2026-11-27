@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .model import CapturedRequest, CapturedResponse, Exchange
 
@@ -18,7 +18,7 @@ Sender = Callable[[CapturedRequest], Awaitable[CapturedResponse]]
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class TrafficStore:

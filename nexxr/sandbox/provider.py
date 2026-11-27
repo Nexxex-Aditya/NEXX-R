@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import replace
+from typing import Any
 
 from ..contracts.product import Artifact, Sandbox, VerificationStatus
 
@@ -60,7 +61,7 @@ class DockerSandboxProvider:  # pragma: no cover - requires a container runtime
     def __init__(self, *, network: str = "nexxr-sandbox-noegress", image_label: str = "nexxr.artifact") -> None:
         self._network = network
         self._image_label = image_label
-        self._containers: dict[str, object] = {}
+        self._containers: dict[str, Any] = {}
 
     def _client(self):
         try:

@@ -8,7 +8,7 @@ against the artifact — that is the worker's job.
 from __future__ import annotations
 
 from ..contracts.agents import PlanOutcome, TriggerEvent
-from ..contracts.hooks import Hook
+from ..contracts.hooks import Hook, HookChain
 from ..contracts.llm import LLMProvider
 from ..contracts.ontology import OntologyClient
 from ..contracts.stores import AssetStore, ExplorationStore
@@ -63,7 +63,7 @@ class Planner:
         exploration: ExplorationStore,
         goal: str,
         triggers: list[TriggerEvent],
-        hooks: Hook | None,
+        hooks: Hook | HookChain | None,
         emit,
     ) -> PlanOutcome:
         state = PlanState()

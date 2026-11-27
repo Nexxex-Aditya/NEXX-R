@@ -8,7 +8,7 @@ retire a record without deleting it. All are JSON-round-trippable for the store.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -32,7 +32,7 @@ class Term:
     lifecycle_state: str = "active"
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Term":
+    def from_dict(cls, d: dict[str, Any]) -> Term:
         return cls(
             id=str(d["id"]), name=str(d.get("name", "")), kind=str(d.get("kind", "")),
             definition=str(d.get("definition", "")), aliases=tuple(d.get("aliases", [])),
@@ -56,7 +56,7 @@ class Mapping:
     lifecycle_state: str = "active"
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Mapping":
+    def from_dict(cls, d: dict[str, Any]) -> Mapping:
         return cls(id=str(d["id"]), term_id=str(d.get("term_id", "")), target=str(d.get("target", "")),
                    kind=str(d.get("kind", "")), evidence_refs=_refs(d, "evidence_refs", "evidence"),
                    lifecycle_state=str(d.get("lifecycle_state", "active")))
@@ -75,7 +75,7 @@ class Relation:
     lifecycle_state: str = "active"
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Relation":
+    def from_dict(cls, d: dict[str, Any]) -> Relation:
         return cls(id=str(d["id"]), source_term=str(d.get("source_term", "")),
                    target_term=str(d.get("target_term", "")), kind=str(d.get("kind", "")),
                    lifecycle_state=str(d.get("lifecycle_state", "active")))
@@ -95,7 +95,7 @@ class Constraint:
     lifecycle_state: str = "active"
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Constraint":
+    def from_dict(cls, d: dict[str, Any]) -> Constraint:
         return cls(id=str(d["id"]), term_id=str(d.get("term_id", "")), expression=str(d.get("expression", "")),
                    severity=str(d.get("severity", "warn")), evidence_refs=_refs(d, "evidence_refs", "evidence"),
                    lifecycle_state=str(d.get("lifecycle_state", "active")))
@@ -113,7 +113,7 @@ class Evidence:
     snippet: str = ""
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Evidence":
+    def from_dict(cls, d: dict[str, Any]) -> Evidence:
         return cls(id=str(d["id"]), source=str(d.get("source", "")), snippet=str(d.get("snippet", "")))
 
     def to_dict(self) -> dict[str, Any]:
@@ -121,7 +121,7 @@ class Evidence:
 
 
 # family name -> (filename, record class)
-FAMILIES: dict[str, tuple[str, type]] = {
+FAMILIES: dict[str, tuple[str, Any]] = {
     "terms": ("terms.json", Term),
     "mappings": ("mappings.json", Mapping),
     "relations": ("relations.json", Relation),

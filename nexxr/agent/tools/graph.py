@@ -8,9 +8,10 @@ object the role reads after the run (goal verdict / write counts).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from ...contracts.stores import AssetStore, ExplorationStore, FindingRecorder
-from ...contracts.tools import ToolContext
+from ...contracts.tools import ToolContext, ToolResult
 from .base import FunctionTool, err, object_schema, ok
 
 _STR = {"type": "string"}
@@ -33,7 +34,7 @@ class WorkCounts:
 
 # ------------------------------------------------------------------ planner
 def planner_tools(exploration: ExplorationStore, assets: AssetStore, state: PlanState) -> list[FunctionTool]:
-    async def add_intent(ctx: ToolContext, args: dict) -> object:
+    async def add_intent(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         text = str(args.get("text", "")).strip()
         if not text:
             return err("add_intent requires a non-empty 'text'")
@@ -43,7 +44,7 @@ def planner_tools(exploration: ExplorationStore, assets: AssetStore, state: Plan
         state.intents_added += 1
         return ok(f"intent {intent_id} queued: {text}")
 
-    async def prove_goal(ctx: ToolContext, args: dict) -> object:
+    async def prove_goal(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         try:
             goal_id = int(args["goal_id"])
         except (KeyError, ValueError, TypeError):
@@ -59,7 +60,7 @@ def planner_tools(exploration: ExplorationStore, assets: AssetStore, state: Plan
         state.reason = evidence
         return ok(f"goal {goal_id} marked met")
 
-    async def list_assets(ctx: ToolContext, args: dict) -> object:
+    async def list_assets(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         hits = await assets.list_assets(str(args.get("query", "")), int(args.get("limit", 20) or 20))
         if not hits:
             return ok("no matching assets")
@@ -82,7 +83,7 @@ def worker_tools(
     findings: FindingRecorder,
     counts: WorkCounts,
 ) -> list[FunctionTool]:
-    async def record_fact(ctx: ToolContext, args: dict) -> object:
+    async def record_fact(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         text = str(args.get("text", "")).strip()
         if not text:
             return err("record_fact requires non-empty 'text'")
@@ -90,7 +91,7 @@ def worker_tools(
         counts.facts += 1
         return ok(f"fact {fact_id} recorded")
 
-    async def add_finding(ctx: ToolContext, args: dict) -> object:
+    async def add_finding(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         summary = str(args.get("summary", "")).strip()
         if not summary:
             return err("add_finding requires a 'summary'")
@@ -104,13 +105,13 @@ def worker_tools(
         counts.findings += 1
         return ok(f"finding {finding_id} recorded ({args.get('severity', 'info')})")
 
-    async def list_findings(ctx: ToolContext, args: dict) -> object:
+    async def list_findings(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         existing = await findings.list_findings()
         if not existing:
             return ok("no findings yet")
         return ok("\n".join(f"#{f.id} [{f.severity}] {f.summary}" for f in existing))
 
-    async def http_request(ctx: ToolContext, args: dict) -> object:
+    async def http_request(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         # Real execution goes through the sandbox-internal proxy (Phase 6). This stub
         # still passes through the scope gate (the 'url' key is checked by the guard).
         return ok(f"[sandbox request stub] {args.get('method', 'GET')} {args.get('url', '')}")

@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..contracts.agents import Planner, Worker
-from ..contracts.hooks import Hook
+from ..contracts.hooks import Hook, HookChain
 from ..contracts.stores import AssetStore, ExplorationStore, FindingRecorder
 
 RoundHook = Callable[[int], Any]
@@ -36,7 +36,7 @@ class Task:
     findings: FindingRecorder
     planner: Planner
     worker: Worker
-    hooks: Hook | None = None
+    hooks: Hook | HookChain | None = None
     emit: Callable[[dict[str, Any]], None] = _noop
     _stopped: bool = field(default=False, init=False)
 
