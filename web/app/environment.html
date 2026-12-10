@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../site/styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
   <script>try{var t=localStorage.getItem("nexxr-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
@@ -50,7 +50,7 @@
         <div class="page-head">
           <div>
             <h1>Environment</h1>
-            <p>Isolated sandboxes — one per artifact, no internet egress · <span id="conn" class="badge"><span class="dot"></span>connecting</span></p>
+            <p>Isolated sandboxes — one per artifact · <span id="conn" class="badge"><span class="dot"></span>connecting</span></p>
           </div>
           <div class="actions">
             <button class="btn btn--ghost btn--sm">Pool settings</button>
@@ -58,11 +58,13 @@
           </div>
         </div>
 
+        <div id="env-note" class="note-strip" style="display:none;background:color-mix(in oklab,var(--warn) 12%,transparent);border:1px solid color-mix(in oklab,var(--warn) 40%,transparent);border-radius:10px;padding:11px 14px;margin-bottom:16px;color:var(--text-muted);font-family:var(--font-sans)"></div>
+
         <div class="grid cols-4" style="margin-bottom:16px">
           <div class="stat"><div class="k">Active sandboxes</div><div class="v" id="env-active">7 <small>/ 10</small></div><div class="t t-flat">pool capacity</div></div>
-          <div class="stat"><div class="k">Egress policy</div><div class="v" style="font-size:1.3rem;color:var(--ok)">blocked</div><div class="t t-flat">0 allowlisted hosts</div></div>
+          <div class="stat"><div class="k">Egress policy</div><div class="v" id="env-egress" style="font-size:1.3rem;color:var(--ok)">blocked</div><div class="t t-flat" id="env-egress-sub">0 allowlisted hosts</div></div>
           <div class="stat"><div class="k">Avg provision</div><div class="v">6.2<small>s</small></div><div class="t t-up">▲ within target</div></div>
-          <div class="stat"><div class="k">Runtime</div><div class="v mono" style="font-size:1.2rem">container</div><div class="t t-flat">rootless · read-only fs</div></div>
+          <div class="stat"><div class="k">Runtime</div><div class="v mono" id="env-runtime" style="font-size:1.2rem">container</div><div class="t t-flat" id="env-runtime-sub">rootless · read-only fs</div></div>
         </div>
 
         <h3 style="font-size:0.92rem;font-weight:600;margin:4px 0 12px">Sandbox pool</h3>
@@ -99,7 +101,7 @@
 
         <div class="grid cols-2">
           <div class="card">
-            <div class="card-head"><h3>Isolation policy</h3><span class="badge badge--ok"><span class="dot"></span>enforced</span></div>
+            <div class="card-head"><h3>Isolation policy</h3><span class="badge"><span class="dot"></span>container tier</span></div>
             <ul style="list-style:none;padding:0;display:grid;gap:11px;font-size:0.84rem">
               <li style="display:grid;grid-template-columns:18px 1fr;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" style="margin-top:2px"><path d="M5 12l4 4 10-10"/></svg><span><b>No outbound network.</b> Egress is denied by default; the allowlist is empty.</span></li>
               <li style="display:grid;grid-template-columns:18px 1fr;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" style="margin-top:2px"><path d="M5 12l4 4 10-10"/></svg><span><b>Read-only base image.</b> Only a scratch volume is writable; it is discarded on teardown.</span></li>
@@ -129,18 +131,39 @@
         NEXXR.setConn("live");
         var act = document.getElementById("env-active");
         if (act) act.innerHTML = o.sandboxes_active + ' <small>/ 10</small>';
+        var enforced = sbx.length > 0 && sbx.every(function (s) { return s.egress === "blocked"; });
+        var iso = (sbx[0] && sbx[0].isolation) || "";
+        var eg = document.getElementById("env-egress");
+        if (eg) { eg.textContent = enforced ? "blocked" : "not enforced"; eg.style.color = enforced ? "var(--ok)" : "var(--warn)"; }
+        var egSub = document.getElementById("env-egress-sub");
+        if (egSub) egSub.textContent = enforced ? "0 allowlisted hosts" : "local runner";
+        var rt = document.getElementById("env-runtime");
+        if (rt) rt.textContent = enforced ? "container" : "local";
+        var rtSub = document.getElementById("env-runtime-sub");
+        if (rtSub) rtSub.textContent = iso || (enforced ? "rootless · read-only fs" : "process isolation");
+        var note = document.getElementById("env-note");
+        if (note) {
+          note.style.display = enforced ? "none" : "block";
+          if (!enforced) {
+            note.textContent = "This workspace runs on the local in-process runner: network isolation is modelled, not enforced. The no-egress container runner is a separate, owner-gated tier.";
+          }
+        }
         var pool = document.getElementById("env-pool");
         if (pool && sbx.length) {
+          var E = NEXXR.esc;
           pool.innerHTML = sbx.map(function (s) {
             var st = s.status === "ready" ? '<span class="badge badge--ok"><span class="dot"></span>ready</span>'
-              : '<span class="badge badge--warn"><span class="dot"></span>' + s.status + '</span>';
-            return '<div class="card"><div class="card-head"><h3 style="font-weight:600">' + s.artifact_id +
-              ' <span class="mono dim">· ' + s.sandbox_id + '</span></h3>' + st + '</div>' +
+              : '<span class="badge badge--warn"><span class="dot"></span>' + E(s.status) + '</span>';
+            var egressBadge = s.egress === "blocked"
+              ? '<span class="badge badge--ok"><span class="dot"></span>no egress</span>'
+              : '<span class="badge badge--warn"><span class="dot"></span>' + E(s.egress || "egress not enforced") + '</span>';
+            return '<div class="card"><div class="card-head"><h3 style="font-weight:600">' + E(s.artifact_id) +
+              ' <span class="mono dim">· ' + E(s.sandbox_id) + '</span></h3>' + st + '</div>' +
               '<div style="display:grid;gap:9px;font-size:0.84rem;margin-top:2px">' +
-              '<div style="display:flex;justify-content:space-between;gap:12px"><span class="muted">Surfaces</span><span class="mono" style="text-align:right">' + (s.allowed_targets || []).join(', ') + '</span></div>' +
-              '<div style="display:flex;justify-content:space-between"><span class="muted">Isolation</span><span class="mono">rootless · read-only fs</span></div>' +
+              '<div style="display:flex;justify-content:space-between;gap:12px"><span class="muted">Surfaces</span><span class="mono" style="text-align:right">' + (s.allowed_targets || []).map(E).join(', ') + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between"><span class="muted">Isolation</span><span class="mono">' + E(s.isolation || "unknown") + '</span></div>' +
               '</div>' +
-              '<div class="card-foot" style="margin:14px -18px -18px;padding:14px 18px 0;border-top:1px solid var(--line)"><span class="badge badge--ok"><span class="dot"></span>no egress</span><span class="note-strip">resource metrics not collected in this build</span></div>' +
+              '<div class="card-foot" style="margin:14px -18px -18px;padding:14px 18px 0;border-top:1px solid var(--line)">' + egressBadge + '<span class="note-strip">resource metrics not collected in this build</span></div>' +
               '</div>';
           }).join("");
         }

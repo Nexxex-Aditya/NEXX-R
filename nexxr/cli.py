@@ -36,7 +36,7 @@ def _demo_worker():
     from .runtime.providers.fake import FakeProvider, text_response, tool_response
 
     return Worker(FakeProvider([
-        tool_response("add_finding", {"summary": "Reflected XSS in /login (demo)", "severity": "high", "vuln_class": "xss"}),
+        tool_response("add_finding", {"summary": "Reflected XSS in /login; payloads such as <img>/<script> render as inert text (demo)", "severity": "high", "vuln_class": "xss"}),
         text_response("handled"),
     ]))
 
@@ -92,27 +92,114 @@ def _seed_demo(app) -> str:
                         json={"token": art["challenge"]}, headers=headers)
             sbx = client.post(f"/artifacts/{art['id']}/sandbox", headers=headers).json()["sandbox_id"]
             client.post("/runs", json={"sandbox_id": sbx, "suites": suites}, headers=headers)
+        _seed_scan_workflow(app, client, headers, org)
     return key
 
 
-def serve(host: str, port: int, seed: bool = False) -> int:
+def _seed_scan_workflow(app, client, headers: dict, org_id: str) -> None:
+    """Seed the defensive-scan demo with real scanner runs: a project with a defective
+    build (FAIL on a HIGH shell-injection), a repaired build (PASS with low advisories),
+    and an interrupted scan (INSUFFICIENT). The demo org is bootstrapped out of band as the
+    sole owner (so it is approved); two other demo workspaces sign up and request access,
+    which populates the owner console."""
+    import base64
+    import io
+    import zipfile
+
+    app.state.access.bootstrap_owner(org_id, "acme-security")
+
+    def _zip(files: dict) -> str:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            for path, content in files.items():
+                zf.writestr(path, content)
+        return base64.b64encode(buf.getvalue()).decode()
+
+    defective = (
+        'import subprocess\nAPI_TOKEN = "sk_live_demo_do_not_use"\n\n\n'
+        "def run(cmd):\n    subprocess.call(cmd, shell=True)\n"
+    )
+    repaired = (
+        "import shlex\nimport subprocess\n\n\n"
+        "def run(cmd):\n    subprocess.run(shlex.split(cmd), check=True)\n"
+    )
+
+    prj = client.post("/projects", json={"name": "checkout-service"}, headers=headers).json()["id"]
+    b_def = client.post(f"/projects/{prj}/builds",
+                        json={"filename": "checkout-1.0.0.zip", "content_b64": _zip({"app/commands.py": defective})},
+                        headers=headers).json()
+    b_fix = client.post(f"/projects/{prj}/builds",
+                        json={"filename": "checkout-1.0.1.zip", "content_b64": _zip({"app/commands.py": repaired})},
+                        headers=headers).json()
+    client.post(f"/projects/{prj}/runs", json={"build_id": b_def["id"]}, headers=headers)                     # FAIL
+    client.post(f"/projects/{prj}/runs", json={"build_id": b_fix["id"]}, headers=headers)                     # PASS
+    client.post(f"/projects/{prj}/runs", json={"build_id": b_def["id"], "timeout_s": 0.01}, headers=headers)  # INSUFFICIENT
+    client.post("/projects", json={"name": "new-service"}, headers=headers)   # empty project -> empty state
+
+    # Two demo workspaces sign up (each sign-up is an access request) and add a purpose note.
+    for name, note in [
+        ("fintech-labs", "Evaluating NEXX-R for our payments monorepo."),
+        ("acme-ml", "Model-serving repo; need the AI red-team suite."),
+    ]:
+        other = client.post("/orgs", json={"name": name}).json()["id"]
+        other_key = client.post(f"/orgs/{other}/keys").json()["key"]
+        client.post("/access-requests", json={"note": note},
+                    headers={"Authorization": f"Bearer {other_key}"})
+
+
+def _production_prerequisites() -> list[tuple[str, str, bool]]:
+    """The real integrations a hosted build requires, and whether each is configured.
+    (None of them is wired to a real service in this checkout.)"""
+    import os
+
+    checks = [
+        ("NEXXR_OIDC_ISSUER", "OIDC identity provider (sign-in and sole-owner admission)"),
+        ("NEXXR_DATABASE_URL", "durable Postgres (tenant data, run/outbox, audit)"),
+        ("NEXXR_MODEL_ENDPOINT", "owner's inference endpoint (evidence enrichment)"),
+        ("NEXXR_SANDBOX_RUNNER", "isolated container / managed sandbox runner"),
+    ]
+    return [(var, label, bool(os.environ.get(var))) for var, label in checks]
+
+
+def serve(host: str, port: int, seed: bool = False, production: bool = False) -> int:
     try:
         import uvicorn
     except ImportError:
         print("serve requires uvicorn: pip install 'nexxr[.]' or uvicorn", file=sys.stderr)
         return 1
+
+    if production:
+        # Fail closed. The hosted build must refuse scripted providers, demo seeding
+        # and the non-isolating local runner. The real production adapters (identity,
+        # durable store, model broker, container runner) are not implemented in this
+        # checkout, so there is nothing truthful to serve here — do not pretend.
+        print("NEXX-R production mode is not implemented in this checkout and refuses to start.",
+              file=sys.stderr)
+        print("Required integrations (none are wired to a real service here):", file=sys.stderr)
+        for var, label, configured in _production_prerequisites():
+            print(f"  [{'set' if configured else 'unset'}] {label}  ({var})", file=sys.stderr)
+        print("This build runs only in demo mode: `nexxr serve` - scripted providers, "
+              "synthetic data, local non-isolating runner. Do not upload real projects.",
+              file=sys.stderr)
+        return 1
+
     tmp = tempfile.mkdtemp(prefix="nexxr-blobs-")
     from .app import assemble
 
-    system = assemble(blob_dir=tmp, planner_factory=_demo_planner, worker_factory=_demo_worker)
+    system = assemble(blob_dir=tmp, planner_factory=_demo_planner, worker_factory=_demo_worker, demo=True)
+    bar = "=" * 72
+    print(bar)
+    print("  NEXX-R DEMO MODE - demo data on the local (non-isolating) runner.")
+    print("  The scan workflow runs the REAL pinned scanner (Bandit) on SYNTHETIC sample")
+    print("  projects; the legacy engine path uses scripted providers. Do not upload real")
+    print("  private projects. Hosted use is gated behind `nexxr serve --production`.")
+    print(bar)
     if seed:
         key = _seed_demo(system.app)
-        bar = "=" * 64
-        print(bar)
         print("  Seeded demo workspace")
         print("    organization : acme-security")
         print(f"    security key : {key}")
-        print("  Sign in with this key at the workspace to see live data.")
+        print("  Sign in with this key at the workspace to see live (synthetic) data.")
         print(bar)
     print(f"NEXX-R {__version__} serving on http://{host}:{port} (demo wiring)")
     uvicorn.run(system.app, host=host, port=port)
@@ -128,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
     serve_p.add_argument("--host", default="127.0.0.1")
     serve_p.add_argument("--port", type=int, default=8787)
     serve_p.add_argument("--seed", action="store_true", help="seed a demo org with artifacts and runs")
+    serve_p.add_argument("--production", action="store_true",
+                         help="hosted mode: refuse scripted providers and demo data (fails closed if unconfigured)")
 
     args = parser.parse_args(argv)
     if args.cmd in (None, "version"):
@@ -136,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "selfcheck":
         return selfcheck()
     if args.cmd == "serve":
-        return serve(args.host, args.port, seed=args.seed)
+        return serve(args.host, args.port, seed=args.seed, production=args.production)
     parser.print_help()
     return 2
 

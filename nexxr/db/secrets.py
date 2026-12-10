@@ -29,7 +29,9 @@ class SealError(Exception):
 
 def generate_key() -> bytes:
     """A fresh 32-byte (256-bit) master key."""
-    return AESGCM.generate_key(bit_length=256)
+    # Positional on purpose: the parameter's name differs across cryptography releases
+    # (e.g. 44.x vs 49.x), so a keyword call breaks on some versions pyproject allows.
+    return AESGCM.generate_key(256)
 
 
 def _aad(table: str, column: str) -> bytes:

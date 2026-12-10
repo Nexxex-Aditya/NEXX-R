@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../site/styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
   <script>try{var t=localStorage.getItem("nexxr-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
@@ -78,7 +78,7 @@
             <div class="card-head" style="align-items:flex-start">
               <div>
                 <h3 style="font-size:1.05rem">checkout-api</h3>
-                <p class="note-strip" style="margin-top:4px">run_9f20ac · web + api suites · finished 8m ago · artifact ownership verified</p>
+                <p class="note-strip" style="margin-top:4px">run_9f20ac · web + api suites · finished 8m ago · source archive</p>
               </div>
               <div style="display:flex;gap:8px"><button class="btn btn--ghost btn--sm">PDF</button><button class="btn btn--ghost btn--sm">JSON</button></div>
             </div>
@@ -123,14 +123,16 @@
     (function () {
       if (!window.NEXXR) return;
       NEXXR.setConn("checking");
+      var E = NEXXR.esc;
       var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+      var SEV = { critical: 1, high: 1, medium: 1, low: 1, info: 1 };
 
       function renderList(runs) {
         return runs.map(function (r, i) {
-          var chip = r.findings_total ? '<span class="sev sev-high">' + r.findings_total + ' found</span>'
-            : '<span class="sev sev-info">clean</span>';
-          return '<tr data-run="' + r.run_id + '"' + (i === 0 ? ' style="background:var(--surface-2)"' : '') +
-            '><td><a class="link">' + r.artifact_id + '</a><div class="mono">' + r.run_id + '</div></td>' +
+          var chip = r.findings_total ? '<span class="sev sev-high">' + E(r.findings_total) + ' found</span>'
+            : '<span class="sev sev-info">none</span>';
+          return '<tr data-run="' + E(r.run_id) + '"' + (i === 0 ? ' style="background:var(--surface-2)"' : '') +
+            '><td><a class="link">' + E(r.artifact_id) + '</a><div class="mono">' + E(r.run_id) + '</div></td>' +
             '<td style="text-align:right">' + chip + '</td></tr>';
         }).join("");
       }
@@ -143,31 +145,48 @@
           return '<div class="stat" style="padding:12px 14px"><div class="k">' + cap(s) + '</div><div class="v" style="font-size:1.4rem' +
             (s === "critical" && n ? ";color:var(--crit)" : "") + '">' + n + '</div></div>';
         }).join("");
-        var posture = (bs.critical || bs.high) ? '<div class="v" style="font-size:1.1rem;color:var(--warn)">needs work</div>'
-          : '<div class="v" style="font-size:1.1rem;color:var(--ok)">clean</div>';
+        // Honest posture: we have no coverage/verdict model yet, so never claim a pass ("clean").
+        var posture = findings.length
+          ? '<div class="v" style="font-size:1.1rem;color:var(--warn)">' + ((bs.critical || bs.high) ? 'needs work' : 'review') + '</div>'
+          : '<div class="v" style="font-size:1.1rem;color:var(--text-muted)">no findings</div>';
         var findHtml = findings.map(function (f) {
-          var sv = f.severity || "info";
-          var stds = (f.standards || []).map(function (d) { return '<span class="badge">' + d.framework + ' ' + d.id + '</span>'; }).join("");
+          var sv = SEV[f.severity] ? f.severity : "info";          // whitelist before use in a class
+          var status = f.status || "pending";                       // honest default: not "confirmed"
+          var statusCls = status === "confirmed" ? "badge badge--accent" : "badge";
+          var stds = (f.standards || []).map(function (d) { return '<span class="badge">' + E(d.framework) + ' ' + E(d.id) + '</span>'; }).join("");
           return '<div style="border-top:1px solid var(--line);padding:14px 0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-            '<span class="sev sev-' + sv + '">' + sv.toUpperCase() + '</span><b style="font-size:0.9rem">' + f.summary + '</b>' +
-            '<span class="badge badge--accent" style="margin-left:auto"><span class="dot"></span>' + (f.status || "confirmed") + '</span></div>' +
+            '<span class="sev sev-' + sv + '">' + E(sv.toUpperCase()) + '</span><b style="font-size:0.9rem">' + E(f.summary) + '</b>' +
+            '<span class="' + statusCls + '" style="margin-left:auto"><span class="dot"></span>' + E(status) + '</span></div>' +
             '<div class="legend" style="margin-top:8px">' + stds + '</div></div>';
         }).join("") || '<div class="empty">No findings recorded for this run.</div>';
-        return '<div class="card-head" style="align-items:flex-start"><div><h3 style="font-size:1.05rem">' + run.artifact_id +
-          '</h3><p class="note-strip" style="margin-top:4px">' + run.run_id + ' · ' + (run.suites || []).join(" + ") +
-          ' suites · ownership verified</p></div><div style="display:flex;gap:8px"><button class="btn btn--ghost btn--sm">PDF</button><button class="btn btn--ghost btn--sm">JSON</button></div></div>' +
+        return '<div class="card-head" style="align-items:flex-start"><div><h3 style="font-size:1.05rem">' + E(run.artifact_id) +
+          '</h3><p class="note-strip" style="margin-top:4px">' + E(run.run_id) + ' · ' + (run.suites || []).map(E).join(" + ") +
+          ' suites · source archive</p></div><div style="display:flex;gap:8px"><button id="rp-json" class="btn btn--ghost btn--sm">Download JSON</button></div></div>' +
           '<div class="grid cols-4" style="gap:10px;margin:6px 0 18px">' + tiles +
           '<div class="stat" style="padding:12px 14px"><div class="k">Posture</div>' + posture + '</div></div>' +
           '<h4 style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dim);font-family:var(--font-mono);margin-bottom:10px">Findings</h4>' +
           findHtml +
-          '<div class="note-strip" style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;color:var(--text-muted);font-family:var(--font-sans)"><b style="color:var(--text)">Recommendation.</b> ' + remText + '</div>';
+          '<div class="note-strip" style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;color:var(--text-muted);font-family:var(--font-sans)"><b style="color:var(--text)">Recommendation.</b> ' + E(remText) + '</div>';
+      }
+
+      function download(rep) {
+        try {
+          var blob = new Blob([JSON.stringify(rep, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob), a = document.createElement("a");
+          a.href = url; a.download = (rep.run_id || "report") + ".json";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (e) {}
       }
 
       function load(runId, runs) {
         var run = runs.filter(function (r) { return r.run_id === runId; })[0];
         if (!run) return;
         NEXXR.report(runId).then(function (rep) {
-          var el = document.getElementById("rp-detail"); if (el) el.innerHTML = renderDetail(run, rep);
+          var el = document.getElementById("rp-detail"); if (!el) return;
+          el.innerHTML = renderDetail(run, rep);
+          var jb = document.getElementById("rp-json");
+          if (jb) jb.addEventListener("click", function () { download(rep); });
         });
       }
 

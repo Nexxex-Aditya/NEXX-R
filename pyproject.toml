@@ -27,6 +27,7 @@ dependencies = [
   "httpx>=0.27,<1",               # internal HTTP client (sandbox-scoped)
   "dnspython>=2.7,<3",            # scope-gate DNS resolution
   "anyio>=4.6,<5",                # structured concurrency / cancellation
+  "bandit==1.9.4",                # pinned Python SAST scanner (the scan check refuses any other version)
 ]
 
 [project.optional-dependencies]

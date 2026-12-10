@@ -96,6 +96,10 @@ svg { display: block; }
 .btn--ghost { background: var(--surface); color: var(--text); border-color: var(--line); }
 .btn--ghost:hover { border-color: var(--line-strong); }
 .btn--sm { padding: 6px 11px; font-size: 0.78rem; }
+/* A disabled control must look disabled: muted, no hover change, not-allowed cursor. */
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.6); }
+.btn--primary:disabled:hover { background: var(--accent); }
+.btn--ghost:disabled:hover { border-color: var(--line); }
 
 .badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.68rem;
   letter-spacing: 0.03em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-muted); }

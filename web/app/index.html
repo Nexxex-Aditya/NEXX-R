@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../site/styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
   <script>try{var t=localStorage.getItem("nexxr-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
@@ -167,13 +167,14 @@
         set("ov-sev", meters);
 
         if (runs.length) {
+          var E = NEXXR.esc;
           set("ov-runs-body", runs.slice(0, 6).map(function (r) {
             var st = r.status === "done" ? '<span class="badge badge--ok"><span class="dot"></span>done</span>'
               : r.status === "running" ? '<span class="badge badge--accent"><span class="dot"></span>running</span>'
-                : '<span class="badge badge--warn"><span class="dot"></span>' + r.status + '</span>';
-            var fin = r.findings_total ? '<span class="sev sev-high">' + r.findings_total + ' found</span>' : '<span class="mono dim">0</span>';
-            return '<tr><td><a class="link" href="reports.html">' + r.artifact_id + '</a><div class="mono">' + r.run_id + '</div></td>' +
-              '<td class="mono">' + (r.suites || []).join(" · ") + '</td><td>' + st + '</td><td>' + fin + '</td><td class="mono dim">just now</td></tr>';
+                : '<span class="badge badge--warn"><span class="dot"></span>' + E(r.status) + '</span>';
+            var fin = r.findings_total ? '<span class="sev sev-high">' + E(r.findings_total) + ' found</span>' : '<span class="mono dim">0</span>';
+            return '<tr><td><a class="link" href="reports.html">' + E(r.artifact_id) + '</a><div class="mono">' + E(r.run_id) + '</div></td>' +
+              '<td class="mono">' + (r.suites || []).map(E).join(" · ") + '</td><td>' + st + '</td><td>' + fin + '</td><td class="mono dim">just now</td></tr>';
           }).join(""));
         }
       }).catch(function () { NEXXR.setConn("offline"); });

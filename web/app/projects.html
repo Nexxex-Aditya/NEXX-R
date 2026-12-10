@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Projects — NEXX-R</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../site/styles/tokens.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
+  <link rel="stylesheet" href="scan.css?v=2" />
+  <script>try{var t=localStorage.getItem("nexxr-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body>
+  <div class="app">
+    <div class="scrim" aria-hidden="true"></div>
+    <aside class="sidebar">
+      <div class="brand"><a class="wordmark" href="projects.html">NEXX<span class="sep">—</span>R</a></div>
+      <nav>
+        <div class="nav-group">
+          <div class="label">Workspace</div>
+          <a class="nav-item active" href="projects.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="18" height="5" rx="1.5"/><rect x="3" y="18" width="11" height="3" rx="1.5"/></svg> Projects</a>
+          <a class="nav-item" href="findings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v3M11 14h.01"/></svg> Findings</a>
+        </div>
+        <div class="nav-group">
+          <div class="label">Admin</div>
+          <a class="nav-item" href="owner.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 10 4.8-2.2 8-5.5 8-10V6l-8-3Z"/><path d="M9.5 12l1.8 1.8 3.5-3.5"/></svg> Owner console</a>
+        </div>
+      </nav>
+      <div class="spacer"></div>
+      <div class="user"><div class="avatar" id="who-i">··</div><div class="meta"><div class="n" id="who-n">—</div><div class="o" id="who-o">signed in</div></div></div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <button class="icon-btn menu-btn" data-menu aria-label="Open navigation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="crumbs"><span>Workspace</span><span class="sep">/</span><b>Projects</b></div>
+        <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="pq" placeholder="Filter projects" /><kbd>⌘K</kbd></label>
+        <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      </div>
+
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <h1>Projects</h1>
+            <p>Each project's latest build, release verdict and last scan · <span id="conn" class="badge"><span class="dot"></span>connecting</span></p>
+          </div>
+          <div class="actions">
+            <button class="btn btn--ghost btn--sm" id="new-project">New project</button>
+            <button class="btn btn--primary btn--sm" id="upload-build"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 19h14"/></svg> Upload build</button>
+          </div>
+        </div>
+
+        <div id="pstate"></div>
+
+        <div class="card card--pad0" id="pwrap" hidden>
+          <table class="table">
+            <thead><tr><th>Project</th><th>Latest build</th><th>Verdict</th><th>Coverage</th><th>Last scan</th></tr></thead>
+            <tbody id="prows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="scan.js?v=3"></script>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      if (!window.SCAN) return;
+      var E = SCAN.E, all = [];
+
+      function me(m) {
+        if (!m) return;
+        document.getElementById("who-n").textContent = m.name || "workspace";
+        document.getElementById("who-o").textContent = m.id || "signed in";
+        document.getElementById("who-i").textContent = (m.name || "ac").slice(0, 2).toUpperCase();
+      }
+
+      function row(p) {
+        var lr = p.latest_run;
+        var build = lr ? '<span class="mono">' + E(lr.build_digest.slice(0, 12)) + '…</span>'
+          : (p.builds ? '<span class="mono dim">' + p.builds + ' build(s)</span>' : '<span class="dim">no build</span>');
+        var verdict = lr ? SCAN.vchip(lr.verdict) : '<span class="dim">not scanned</span>';
+        var cov = lr ? '<span class="mono dim">' + lr.coverage.done + " / " + lr.coverage.required + "</span>" : "—";
+        var when = lr ? '<span class="mono dim">' + SCAN.fmtAgo(lr.finished_at || lr.created_at) + "</span>" : "—";
+        var target = lr ? "run.html?run=" + encodeURIComponent(lr.run_id) : "findings.html?project=" + encodeURIComponent(p.id);
+        return '<tr class="pick" data-href="' + target + '"><td><a class="link">' + E(p.name) + '</a><div class="mono">' + E(p.id) + "</div></td>" +
+          "<td>" + build + "</td><td>" + verdict + "</td><td>" + cov + "</td><td>" + when + "</td></tr>";
+      }
+
+      function render() {
+        var q = (document.getElementById("pq").value || "").toLowerCase();
+        var list = all.filter(function (p) { return p.name.toLowerCase().indexOf(q) >= 0; });
+        var state = document.getElementById("pstate"), wrap = document.getElementById("pwrap");
+        if (!all.length) {
+          wrap.hidden = true;
+          state.innerHTML = '<div class="card"><div class="empty"><b style="color:var(--text);font-size:0.95rem">No projects yet</b>' +
+            '<div style="margin-top:6px">Create a project and upload your first build to run a defensive scan.</div>' +
+            '<div style="margin-top:14px"><button class="btn btn--primary btn--sm" onclick="document.getElementById(\'upload-build\').click()">Upload build</button></div></div></div>';
+          return;
+        }
+        state.innerHTML = "";
+        wrap.hidden = false;
+        document.getElementById("prows").innerHTML = list.map(row).join("") ||
+          '<tr><td colspan="5" class="dim" style="padding:16px">No projects match "' + E(q) + '".</td></tr>';
+        document.querySelectorAll("#prows tr.pick").forEach(function (tr) {
+          tr.addEventListener("click", function () { window.location.href = tr.getAttribute("data-href"); });
+        });
+      }
+
+      function load() {
+        NEXXR.get("/projects").then(function (d) { all = d.projects || []; render(); })
+          .catch(function () {
+            document.getElementById("pwrap").hidden = true;
+            document.getElementById("pstate").innerHTML = '<div class="card"><div class="empty">Could not load projects. The backend is unreachable — try again shortly.</div></div>';
+          });
+      }
+
+      document.getElementById("pq").addEventListener("input", render);
+
+      // modals
+      function modal(html) {
+        var back = document.createElement("div"); back.className = "modal-back";
+        back.innerHTML = '<div class="modal">' + html + "</div>";
+        back.addEventListener("click", function (e) { if (e.target === back) back.remove(); });
+        document.body.appendChild(back); return back;
+      }
+
+      document.getElementById("new-project").addEventListener("click", function () {
+        var m = modal('<h3>New project</h3><p class="note-strip" style="margin-bottom:12px">A project groups the builds you scan over time.</p>' +
+          '<div class="field-inline"><label>Project name</label><input id="np-name" placeholder="checkout-service" /></div>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn--ghost btn--sm" id="np-x">Cancel</button><button class="btn btn--primary btn--sm" id="np-go">Create</button></div>');
+        m.querySelector("#np-x").onclick = function () { m.remove(); };
+        m.querySelector("#np-name").focus();
+        m.querySelector("#np-go").onclick = function () {
+          var name = m.querySelector("#np-name").value.trim(); if (!name) return;
+          NEXXR.get; fetch(NEXXR.base + "/projects", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + NEXXR.key() }, body: JSON.stringify({ name: name }) })
+            .then(function (r) { return r.json(); }).then(function () { m.remove(); load(); });
+        };
+      });
+
+      document.getElementById("upload-build").addEventListener("click", function () {
+        var opts = all.map(function (p) { return '<option value="' + E(p.id) + '">' + E(p.name) + "</option>"; }).join("");
+        var m = modal('<h3>Upload build</h3><p class="note-strip" style="margin-bottom:12px">Upload a private ZIP of Python source. It is validated, digested, and scanned by the pinned scanners.</p>' +
+          (all.length ? '<div class="field-inline" style="margin-bottom:12px"><label>Project</label><select id="ub-prj">' + opts + "</select></div>" :
+            '<div class="field-inline" style="margin-bottom:12px"><label>New project name</label><input id="ub-newname" placeholder="checkout-service" /></div>') +
+          '<label class="drop" for="ub-file" id="ub-drop"><input type="file" id="ub-file" accept=".zip" /><span id="ub-label">Choose a .zip build</span></label>' +
+          '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.82rem;color:var(--text-muted)"><input type="checkbox" id="ub-scan" checked /> Start a scan after upload</label>' +
+          '<p id="ub-err" class="note-strip" style="color:var(--crit);display:none;margin-top:8px"></p>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn--ghost btn--sm" id="ub-x">Cancel</button><button class="btn btn--primary btn--sm" id="ub-go">Upload</button></div>');
+        m.querySelector("#ub-x").onclick = function () { m.remove(); };
+        var file = null;
+        m.querySelector("#ub-file").addEventListener("change", function (e) {
+          file = e.target.files[0]; m.querySelector("#ub-label").textContent = file ? file.name : "Choose a .zip build";
+        });
+        m.querySelector("#ub-go").onclick = function () {
+          var err = m.querySelector("#ub-err"); err.style.display = "none";
+          if (!file) { err.textContent = "Choose a .zip file."; err.style.display = "block"; return; }
+          var reader = new FileReader();
+          reader.onload = function () {
+            var b64 = reader.result.split(",")[1];
+            var go = m.querySelector("#ub-go"); go.textContent = "Uploading…"; go.disabled = true;
+            var prjPromise;
+            if (all.length) { prjPromise = Promise.resolve(m.querySelector("#ub-prj").value); }
+            else {
+              var nm = (m.querySelector("#ub-newname").value || "untitled").trim();
+              prjPromise = fetch(NEXXR.base + "/projects", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + NEXXR.key() }, body: JSON.stringify({ name: nm }) }).then(function (r) { return r.json(); }).then(function (p) { return p.id; });
+            }
+            prjPromise.then(function (pid) {
+              return fetch(NEXXR.base + "/projects/" + pid + "/builds", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + NEXXR.key() }, body: JSON.stringify({ filename: file.name, content_b64: b64 }) })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j, pid: pid }; }); });
+            }).then(function (res) {
+              if (!res.ok) { go.textContent = "Upload"; go.disabled = false; err.textContent = res.j.detail || "upload rejected"; err.style.display = "block"; return; }
+              if (m.querySelector("#ub-scan").checked) {
+                fetch(NEXXR.base + "/projects/" + res.pid + "/runs", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + NEXXR.key() }, body: JSON.stringify({ build_id: res.j.id }) })
+                  .then(function (r) { return r.json(); }).then(function (run) { window.location.href = "run.html?run=" + encodeURIComponent(run.run_id); });
+              } else { m.remove(); load(); }
+            });
+          };
+          reader.readAsDataURL(file);
+        };
+      });
+
+      SCAN.guard(function (m) { me(m); if (m) load(); });
+    })();
+  </script>
+</body>
+</html>

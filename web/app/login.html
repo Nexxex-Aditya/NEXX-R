@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../site/styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
 </head>
 <body>
   <main class="auth">
@@ -72,19 +72,17 @@
         NEXXR.setKey(keyval);
         // Validate the key against the backend; the workspace then loads live data.
         NEXXR.me().then(function () {
-          window.location.href = "index.html";
+          window.location.href = "projects.html";
         }).catch(function (e2) {
           btn.textContent = "Sign in"; btn.disabled = false;
+          NEXXR.clearKey();
           if (e2 && e2.status === 401) {
-            NEXXR.clearKey();
             err.textContent = "That organization or key was not recognized.";
-            err.style.display = "block";
           } else {
-            // Backend unreachable: let them explore the workspace with sample data.
-            err.textContent = "Backend not reachable — opening with sample data.";
-            err.style.display = "block";
-            setTimeout(function () { window.location.href = "index.html"; }, 900);
+            // Backend unreachable: do not pretend to sign in or show sample data.
+            err.textContent = "Backend not reachable. Cannot sign in right now — try again when the service is available.";
           }
+          err.style.display = "block";
         });
       });
     })();
