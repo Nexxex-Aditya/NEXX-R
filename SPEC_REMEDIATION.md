@@ -34,7 +34,7 @@ Legend: ✅ fixed this pass · ◑ partially addressed · ⏭ deferred (owner-ga
 | Bearer key in `localStorage` | ⏭ | Still `localStorage` (XSS now closed reduces exposure). The target is HttpOnly/SameSite cookies via the gateway (§05) — owner-gated (needs the gateway). |
 | No concrete suite coverage | ⏭ | Suite names still become goal text. A signed adapter registry (§07) is PR 3. |
 | Learning correctness | ⏭ | Promotion is not on the `serve` path; the held-out/provenance model (§07) is deferred. |
-| Classification & **provenance/license** | ⏭ / ⚠ | OWASP-LLM ids are unversioned and a `CWE 0` placeholder exists — a mapping review is deferred. **Provenance:** the spec states `pyproject.toml` declares a proprietary independent implementation while the owner describes a Go→Python translation of ARTEX (AGPLv3). I did **not** alter the license metadata or make a legal determination. This needs the owner's provenance inventory and qualified counsel before any distribution. |
+| Classification & **provenance/license** | ⏭ / ⚠ | OWASP-LLM ids are unversioned and a `CWE 0` placeholder exists — a mapping review is deferred. Provenance and licensing are an owner review item (with qualified counsel) before any distribution; license metadata was not changed and no legal determination is made here. |
 
 ## What was verified (commands / checks)
 
