@@ -17,6 +17,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from ..accounts.access import AccessRegistry
 from ..contracts.product import ArtifactKind, Suite, VerificationStatus
 
 
@@ -62,8 +63,10 @@ async def require_org(
 
 def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_builder, blob_dir: str,
                cors_origins: list[str] | None = None, demo: bool = True,
-               scan_store=None, scan_runner=None) -> FastAPI:
+               scan_store=None, scan_runner=None, access: AccessRegistry | None = None) -> FastAPI:
     app = FastAPI(title="NEXX-R", version="0.0.1")
+    # Admission state (requested / approved / denied / revoked) for every workspace.
+    app.state.access = access if access is not None else AccessRegistry()
     # The browser workspace calls this API from a different local origin. The security key
     # travels in an Authorization/X-Security-Key header (not a cookie), so a permissive
     # CORS policy for this local research build does not expose credentials.
@@ -92,7 +95,9 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
         @app.post("/orgs")
         async def create_org(body: CreateOrg) -> dict[str, Any]:
             org = await accounts.create_organization(body.name, body.admin_email)
-            return {"id": org.id, "name": org.name, "status": org.status}
+            # Signing up is an access request: the workspace cannot scan until approved.
+            record = app.state.access.ensure_requested(org.id, org.name)
+            return {"id": org.id, "name": org.name, "status": org.status, "access": record.state}
 
         @app.post("/orgs/{org_id}/keys")
         async def issue_key(org_id: str) -> dict[str, Any]:
@@ -178,7 +183,9 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
     # sees its own artifacts, sandboxes and runs (owner maps recorded at creation).
     @app.get("/me")
     async def whoami(org=Depends(require_org)) -> dict[str, Any]:
-        return {"id": org.id, "name": org.name, "status": org.status}
+        access = app.state.access
+        return {"id": org.id, "name": org.name, "status": org.status,
+                "access": access.state(org.id) or "not requested", "owner": access.is_owner(org.id)}
 
     async def _list_artifacts(org) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
@@ -256,7 +263,7 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
     # Defensive-scan workflow + owner console (projects, builds, runs, verdicts).
     if scan_store is not None and scan_runner is not None:
         from .scan_routes import register_scan_routes
-        register_scan_routes(app, store=scan_store, runner=scan_runner,
-                             blob_dir=blob_dir, require_org=require_org)
+        register_scan_routes(app, store=scan_store, runner=scan_runner, blob_dir=blob_dir,
+                             require_org=require_org, access=app.state.access)
 
     return app

@@ -64,21 +64,23 @@ class ScanFinding:
 @dataclass
 class CheckCase:
     check: str             # logical check name, e.g. "python-sast"
-    adapter: str           # concrete tool + version, e.g. "bandit 1.9.4"
+    adapter: str           # concrete tool + version that executed, e.g. "bandit 1.9.4"
     mandatory: bool
     outcome: str           # CaseOutcome value
     detail: str            # human-readable: "2 findings", "timed out after 0.01s", ...
     findings: int
+    gaps: list[str] = field(default_factory=list)   # files the check could not analyse
 
     @property
     def completed(self) -> bool:
-        return self.outcome in _COMPLETED
+        """The check ran to the end and observed every file it was responsible for."""
+        return self.outcome in _COMPLETED and not self.gaps
 
     def as_dict(self) -> dict:
         return {
             "check": self.check, "adapter": self.adapter, "mandatory": self.mandatory,
             "outcome": self.outcome, "detail": self.detail, "findings": self.findings,
-            "completed": self.completed,
+            "completed": self.completed, "gaps": list(self.gaps),
         }
 
 

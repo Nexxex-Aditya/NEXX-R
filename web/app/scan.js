@@ -4,13 +4,61 @@
   if (!window.NEXXR) return;
   var E = NEXXR.esc;
 
+  var ACCESS_MSG = {
+    "requested": ["Access pending", "Your request is with the owner. Until it is approved this workspace cannot create projects, upload builds or run scans."],
+    "denied": ["Access declined", "The owner declined this workspace's request. Contact the owner if you think this is a mistake."],
+    "revoked": ["Access revoked", "The owner revoked this workspace's access. Its projects and results are no longer available."],
+    "not requested": ["No access yet", "This workspace has not requested access to the scan workflow."],
+  };
+
+  // A workspace that is not approved sees its access status instead of the workspace.
+  function accessScreen(me) {
+    var box = document.querySelector(".content");
+    if (!box) return;
+    var m = ACCESS_MSG[me.access] || ["No access", "This workspace cannot use the scan workflow."];
+    var canAsk = me.access === "requested" || me.access === "not requested";
+    box.innerHTML = '<div class="page-head"><div><h1>' + E(m[0]) + '</h1><p>Workspace <span class="mono">' +
+      E(me.name) + "</span> · access: <b>" + E(me.access) + "</b></p></div></div>" +
+      '<div class="card" style="max-width:640px"><p style="color:var(--text-muted);font-size:0.9rem">' + E(m[1]) + "</p>" +
+      (canAsk ? '<div class="field-inline" style="margin-top:14px"><label for="ar-note">What will you scan? (optional, shown to the owner)</label>' +
+        '<input id="ar-note" maxlength="280" placeholder="e.g. our payments service before release" /></div>' +
+        '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+        '<button class="btn btn--primary btn--sm" id="ar-send">' + (me.access === "requested" ? "Update request note" : "Request access") +
+        '</button><span id="ar-msg" class="note-strip" role="status"></span></div>' : "") + "</div>";
+    var send = document.getElementById("ar-send");
+    if (!send) return;
+    send.addEventListener("click", function () {
+      var msg = document.getElementById("ar-msg");
+      fetch(NEXXR.base + "/access-requests", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + NEXXR.key() },
+        body: JSON.stringify({ note: document.getElementById("ar-note").value }),
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) { msg.textContent = res.ok ? "Request recorded — access is " + res.j.state + "." : (res.j.detail || "Could not send the request."); })
+        .catch(function () { msg.textContent = "Backend unreachable — try again shortly."; });
+    });
+  }
+
+  function identify(me) {
+    var n = document.getElementById("who-n");
+    if (n && me.name) n.textContent = me.name;
+    if (!me.owner) {   // the owner console is the owner's alone; don't offer it to others
+      document.querySelectorAll('.sidebar a[href="owner.html"]').forEach(function (a) {
+        var group = a.closest(".nav-group"); (group || a).style.display = "none";
+      });
+    }
+  }
+
   function guard(then) {
     NEXXR.setConn("checking");
-    NEXXR.me().then(function (me) { NEXXR.setConn("live"); then(me); })
-      .catch(function (e) {
-        if (e && e.status === 401) { window.location.href = "login.html"; return; }
-        NEXXR.setConn("offline"); then(null);   // backend unreachable: pages show an explicit error state
-      });
+    NEXXR.me().then(function (me) {
+      NEXXR.setConn("live");
+      if (me) identify(me);
+      if (me && me.access && me.access !== "approved") { accessScreen(me); return; }
+      then(me);
+    }).catch(function (e) {
+      if (e && e.status === 401) { window.location.href = "login.html"; return; }
+      NEXXR.setConn("offline"); then(null);   // backend unreachable: pages show an explicit error state
+    });
   }
 
   var VEXPL = {

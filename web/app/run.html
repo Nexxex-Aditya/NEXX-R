@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../site/styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
-  <link rel="stylesheet" href="scan.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
+  <link rel="stylesheet" href="scan.css?v=2" />
   <script>try{var t=localStorage.getItem("nexxr-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
@@ -48,7 +48,7 @@
   </div>
 
   <script src="api.js"></script>
-  <script src="scan.js"></script>
+  <script src="scan.js?v=3"></script>
   <script src="app.js"></script>
   <script>
     (function () {
@@ -57,11 +57,16 @@
 
       function render(run) {
         var cov = SCAN.coverageHtml(run.coverage.done, run.coverage.required);
-        var covText = run.coverage.done === run.coverage.required
-          ? "" : "Treat this as incomplete, not a pass.";
+        var full = run.coverage.done === run.coverage.required;
+        var covText = full ? "" : (run.verdict === "FAIL"
+          ? "Coverage is also incomplete: part of the build was not analysed."
+          : "Treat this as incomplete, not a pass.");
         var cases = run.cases.map(function (c) {
           return "<tr><td><b>" + E(c.check) + '</b>' + (c.mandatory ? ' <span class="mono dim">required</span>' : ' <span class="mono dim">optional</span>') +
-            '</td><td class="mono">' + E(c.adapter) + "</td><td>" + SCAN.ocChip(c.outcome) + "</td><td>" + E(c.detail) + "</td></tr>";
+            '</td><td class="mono">' + E(c.adapter) + "</td><td>" + SCAN.ocChip(c.outcome) + "</td><td>" + E(c.detail) +
+            ((c.gaps && c.gaps.length) ? '<div class="note-strip" style="margin-top:4px;color:var(--warn)">not analysed: ' +
+              c.gaps.map(function (g) { return '<span class="path">' + E(g) + "</span>"; }).join(", ") + "</div>" : "") +
+            "</td></tr>";
         }).join("");
         var findLink = run.findings_total
           ? '<a class="btn btn--ghost btn--sm" href="findings.html?run=' + encodeURIComponent(run.run_id) + '">View ' + run.findings_total + " finding(s)</a>"

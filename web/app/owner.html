@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../site/styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
-  <link rel="stylesheet" href="scan.css" />
+  <link rel="stylesheet" href="styles/shell.css?v=2" />
+  <link rel="stylesheet" href="scan.css?v=2" />
   <script>try{var t=localStorage.getItem("nexxr-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
@@ -46,7 +46,7 @@
   </div>
 
   <script src="api.js"></script>
-  <script src="scan.js"></script>
+  <script src="scan.js?v=3"></script>
   <script src="app.js"></script>
   <script>
     (function () {
@@ -58,54 +58,67 @@
 
       function render(data) {
         var reqs = data.requests || [], audit = data.audit || [];
+        var configured = data.verification === "configured";
         var pending = reqs.filter(function (r) { return r.state === "requested"; });
+        var lock = configured ? "" : ' disabled title="Hardware-key verification is not configured on this server"';
         var rows = reqs.map(function (r) {
-          var actions = r.state === "requested"
-            ? '<button class="btn btn--primary btn--sm" data-act="approve" data-id="' + E(r.id) + '">Approve</button> ' +
-              '<button class="btn btn--ghost btn--sm" data-act="deny" data-id="' + E(r.id) + '">Deny</button>'
-            : (r.state === "approved" ? '<button class="btn btn--ghost btn--sm" data-act="revoke" data-id="' + E(r.id) + '">Revoke</button>' : '<span class="dim">—</span>');
-          return "<tr><td><b>" + E(r.org) + '</b><div class="mono dim">' + E(r.org_id) + "</div></td><td>" + E(r.note || "—") +
-            "</td><td>" + stateChip(r.state) + "</td><td style=\"text-align:right\">" + actions + "</td></tr>";
-        }).join("") || '<tr><td colspan="4" class="empty">No access requests.</td></tr>';
+          var id = E(r.org_id), actions;
+          if (r.state === "requested") {
+            actions = '<button class="btn btn--primary btn--sm" data-act="approve" data-id="' + id + '"' + lock + '>Approve</button> ' +
+              '<button class="btn btn--ghost btn--sm" data-act="deny" data-id="' + id + '"' + lock + ">Deny</button>";
+          } else if (r.state === "approved") {
+            actions = '<button class="btn btn--ghost btn--sm" data-act="revoke" data-id="' + id + '"' + lock + ">Revoke</button>";
+          } else if (r.state === "denied" || r.state === "revoked") {
+            actions = '<button class="btn btn--ghost btn--sm" data-act="approve" data-id="' + id + '"' + lock + ">Reinstate</button>";
+          } else {
+            actions = '<span class="dim">—</span>';
+          }
+          return "<tr><td><b>" + E(r.org) + '</b><div class="mono dim">' + id + "</div></td><td>" + E(r.note || "—") +
+            '</td><td class="mono dim">' + SCAN.fmtAgo(r.requested_at) + "</td><td>" + stateChip(r.state) +
+            '</td><td style="text-align:right;white-space:nowrap">' + actions + "</td></tr>";
+        }).join("") || '<tr><td colspan="5" class="empty">No access requests.</td></tr>';
 
         var auditRows = audit.slice().reverse().map(function (a) {
           return "<tr><td>" + E(a.org) + '</td><td class="mono">' + E(a.decision) + '</td><td class="mono dim">' + SCAN.fmtAgo(a.at) + "</td></tr>";
         }).join("") || '<tr><td colspan="3" class="dim" style="padding:12px">No decisions recorded yet.</td></tr>';
 
+        var banner = configured
+          ? "Each decision is confirmed with your enrolled hardware key: the server issues a single-use challenge and accepts it once."
+          : "<b>Decisions are blocked:</b> hardware-key (WebAuthn) verification is not configured on this server, so no approval, denial or revocation can be confirmed. The server refuses every decision until your key is enrolled.";
         document.getElementById("content").innerHTML =
-          '<div class="page-head"><div><h1>Owner console</h1><p>Private access queue, approvals and audit — owner-authorized server-side · ' +
+          '<div class="page-head"><div><h1>Owner console</h1><p>Private access queue, decisions and audit — owner-authorized server-side · ' +
           "<b>" + pending.length + "</b> pending</p></div></div>" +
-          '<div class="note-strip" style="background:color-mix(in oklab,var(--info) 10%,transparent);border:1px solid color-mix(in oklab,var(--info) 35%,transparent);border-radius:10px;padding:11px 14px;margin-bottom:16px;color:var(--text-muted);font-family:var(--font-sans)">' +
-          "Approvals and revocations require your enrolled hardware key (WebAuthn) on your device. The server refuses to finalize a decision without it.</div>" +
+          '<div class="note-strip" role="status" style="background:color-mix(in oklab,var(--warn) 10%,transparent);border:1px solid color-mix(in oklab,var(--warn) 35%,transparent);border-radius:10px;padding:11px 14px;margin-bottom:16px;color:var(--text-muted);font-family:var(--font-sans)">' +
+          banner + "</div>" +
           '<div class="card card--pad0" style="margin-bottom:16px"><div class="card-head" style="padding:16px 16px 0"><h3>Access requests</h3></div>' +
-          '<table class="table" style="margin-top:10px"><thead><tr><th>Organization</th><th>Purpose</th><th>State</th><th></th></tr></thead><tbody id="o-rows">' + rows + "</tbody></table></div>" +
+          '<table class="table" style="margin-top:10px"><thead><tr><th>Workspace</th><th>Purpose</th><th>Requested</th><th>State</th><th></th></tr></thead><tbody id="o-rows">' + rows + "</tbody></table></div>" +
           '<div class="card card--pad0"><div class="card-head" style="padding:16px 16px 0"><h3>Audit history</h3></div>' +
-          '<table class="table" style="margin-top:10px"><thead><tr><th>Organization</th><th>Decision</th><th>When</th></tr></thead><tbody>' + auditRows + "</tbody></table></div>";
+          '<table class="table" style="margin-top:10px"><thead><tr><th>Workspace</th><th>Decision</th><th>When</th></tr></thead><tbody>' + auditRows + "</tbody></table></div>";
 
         document.querySelectorAll("#o-rows [data-act]").forEach(function (b) {
           b.addEventListener("click", function () { decide(b.getAttribute("data-id"), b.getAttribute("data-act")); });
         });
       }
 
-      function decide(id, act) {
-        fetch(NEXXR.base + "/owner/decisions", {
+      function decide(orgId, act) {
+        fetch(NEXXR.base + "/owner/decisions/challenge", {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + NEXXR.key() },
-          body: JSON.stringify({ request_id: id, decision: act }),
+          body: JSON.stringify({ org_id: orgId, decision: act }),
         }).then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
-          .then(function (res) {
-            if (res.status === 428) { hardwareKeyPrompt(act); return; }
-            load();
-          });
+          .then(function (res) { notice(res.status === 200
+            ? "A single-use challenge was issued, but this build has no browser step for the hardware-key confirmation yet, so the decision was not made."
+            : (res.j.detail || "The server refused the decision.")); });
       }
 
-      function hardwareKeyPrompt(act) {
+      function notice(text) {
         var back = document.createElement("div"); back.className = "modal-back";
-        back.innerHTML = '<div class="modal"><h3>Hardware key required</h3>' +
-          '<p style="font-size:0.85rem;color:var(--text-muted);margin:8px 0 4px">To <b>' + E(act) + '</b> this request, confirm with your enrolled hardware security key (WebAuthn) on your device.</p>' +
-          '<p class="note-strip" style="color:var(--warn)">This demo build cannot perform the hardware-key gesture — it requires your physical key and its enrolled credential. The server correctly refused to finalize without it (HTTP 428).</p>' +
+        back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="hk-t"><h3 id="hk-t">Decision not made</h3>' +
+          '<p style="font-size:0.85rem;color:var(--text-muted);margin:8px 0 4px"></p>' +
           '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn--ghost btn--sm" id="hk-x">Close</button></div></div>';
+        back.querySelector("p").textContent = text;
         back.addEventListener("click", function (e) { if (e.target === back || e.target.id === "hk-x") back.remove(); });
         document.body.appendChild(back);
+        back.querySelector("#hk-x").focus();
       }
 
       function load() {

@@ -27,31 +27,41 @@ class ScanRunner:
         self.store = store
         self._gating = gating
         from .adapters import default_registry
-        self._adapters = adapters if adapters is not None else default_registry()
+        self.adapters = adapters if adapters is not None else default_registry()
+
+    def _case(self, adapter, result, case_findings: list[ScanFinding]) -> CheckCase:
+        gaps = list(getattr(result, "gaps", []) or [])
+        if result.status != "ok":
+            outcome, detail = result.status, result.detail   # error | unsupported | unavailable
+        else:
+            gating_hits = sum(1 for f in case_findings if f.severity in self._gating)
+            gap_note = f"; {len(gaps)} file(s) could not be analysed" if gaps else ""
+            if gating_hits:
+                # A verified failure stands even when coverage is incomplete (§08); the gap
+                # is still recorded, so the run reports FAIL *and* partial coverage.
+                outcome, detail = "fail", f"{gating_hits} gating, {len(case_findings)} total{gap_note}"
+            elif gaps:
+                # Files the scanner could not analyse are unknown, never clean.
+                outcome = "error"
+                detail = f"{len(gaps)} file(s) could not be analysed — check incomplete"
+                if case_findings:
+                    detail += f" ({len(case_findings)} advisory finding(s) elsewhere)"
+            elif not case_findings:
+                outcome, detail = "pass", "no findings"
+            else:
+                outcome, detail = "pass", f"{len(case_findings)} advisory (none gating)"
+        version = getattr(result, "tool_version", None) or adapter.version
+        return CheckCase(check=adapter.name, adapter=f"{adapter.tool} {version}",
+                         mandatory=adapter.mandatory, outcome=outcome, detail=detail,
+                         findings=len(case_findings), gaps=gaps)
 
     def run_scan(self, *, project: Project, build: Build, timeout_s: float = 120.0) -> ScanRun:
         cases: list[CheckCase] = []
         findings: list[ScanFinding] = []
-        for adapter in self._adapters:
+        for adapter in self.adapters:
             result = adapter.run(build.path, timeout_s=timeout_s)
             case_findings = [self._finding(adapter.name, raw) for raw in result.findings]
-            if result.status == "ok":
-                gating_hits = sum(1 for f in case_findings if f.severity in self._gating)
-                outcome = "fail" if gating_hits else "pass"
-                if not case_findings:
-                    detail = "no findings"
-                elif gating_hits:
-                    detail = f"{gating_hits} gating, {len(case_findings)} total"
-                else:
-                    detail = f"{len(case_findings)} advisory (none gating)"
-            else:
-                outcome = result.status   # error | unsupported | unavailable
-                detail = result.detail
-            cases.append(CheckCase(
-                check=adapter.name, adapter=f"{adapter.tool} {adapter.version}",
-                mandatory=adapter.mandatory, outcome=outcome,
-                detail=detail, findings=len(case_findings),
-            ))
+            cases.append(self._case(adapter, result, case_findings))
             findings.extend(case_findings)
 
         verdict = compute_verdict(cases)

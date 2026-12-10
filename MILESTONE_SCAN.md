@@ -1,7 +1,13 @@
 # Milestone — scan meaning, real scanner, and the four screens
 
-Branch `milestone/scan-verdict`, cut from `takeover/baseline` at `036660c` in a separate
-worktree. The original `NEXX-R` folder is untouched (still on `takeover/baseline`, clean).
+Branch `feat/scan-workflow` in the main project folder. The work was first built as
+`milestone/scan-verdict` in a separate worktree, then rebased onto `takeover/baseline` here.
+
+> **Correction.** The first version of this document overstated two things. It said owner
+> approvals were refused without the hardware key — the server refused only an *empty*
+> value and accepted any other string. And the scanner check could report PASS when Bandit
+> was missing or could not parse a file. Both are fixed on this branch, with three related
+> defects; see **6. Truthfulness fixes**.
 
 This milestone makes the API the source of truth for a scan's **meaning** (status,
 coverage, release verdict), wires one **real** scanner end to end with evidence, adds
@@ -44,8 +50,9 @@ Create project → upload a private ZIP → scan → evidence-backed findings �
 - **Comparison** (`compare.py`): matches a finding across builds by rule + file + normalized
   evidence (not line number), marking each **fixed / still present / could-not-verify / new**.
 - The `secrets` (Gitleaks) and `dependencies` (OSV) checks are declared but report
-  **unavailable** here (they need pinned Linux images); being optional, they never block a PASS,
-  and the UI shows exactly what staging they need.
+  **unavailable** here (their pinned binaries are not installed; both publish Windows builds,
+  so adding them needs a download approval rather than a Linux server); being optional, they
+  never block a PASS, and the UI says what is missing.
 
 ## 3 & 4. Four screens, developer-tool design
 
@@ -62,9 +69,12 @@ responsive (single column under 900px).
   failed to execute, and why).
 - **Findings + comparison** — filterable findings table with a detail panel (source
   location + evidence + repair), and a build comparison with fixed/present/new/could-not-verify.
-- **Owner console** — private access queue, approvals, audit; **owner authorization enforced
-  server-side** (non-owner → 403); approvals require the owner's hardware key — the server
-  refuses without it (**HTTP 428**) and the UI flags the gesture.
+- **Owner console** — private access queue, decisions, audit; **owner authorization enforced
+  server-side** (non-owner → 403). Decisions are a single-use challenge and confirmation; with
+  no hardware-key verifier configured (this build) the server refuses every decision
+  (**HTTP 503**) and the UI shows the decision buttons disabled with that reason.
+- **Access status** — a workspace that is not approved sees its access state (pending,
+  declined, revoked) and can add a purpose note, instead of the workspace.
 
 ## 5. Browser demonstration
 
@@ -79,8 +89,8 @@ comparison, and the owner hardware-key gate. Verified in-browser:
 ## Run it locally
 
 ```powershell
-# in the milestone checkout
-python -m pip install "bandit==1.9.4"
+# in the project folder, on feat/scan-workflow
+python -m pip install -e ".[dev]"                  # includes the pinned bandit==1.9.4
 python -m nexxr.cli serve --seed --port 8787      # prints a one-time security key
 python -m http.server 8140 --directory web        # serve the UI
 # open http://localhost:8140/app/login.html — organization "acme-security", paste the key
@@ -89,26 +99,50 @@ python -m http.server 8140 --directory web        # serve the UI
 `python -m nexxr.cli serve --production` still fails closed (no scripted providers / demo
 data in a hosted build).
 
+## 6. Truthfulness fixes (this branch)
+
+Each of these was reproduced first, then fixed, then covered by a test that asserts the
+honest outcome:
+
+| Defect | Was | Now |
+| --- | --- | --- |
+| Scanner missing from the runtime | PASS, coverage 1/1 | check `unavailable` → **INSUFFICIENT** |
+| Installed scanner ≠ pinned version | ran anyway, labelled "1.9.4" | check `unavailable` → **INSUFFICIENT**; label shows the version that executed |
+| File Bandit cannot parse | treated as clean → PASS | listed as a gap → check incomplete → **INSUFFICIENT** (or **FAIL** + partial if a verified failure exists) |
+| Owner decision with any non-empty string | accepted (200) | challenge → confirm, single use, bound to workspace/decision/version, 2-min expiry; no verifier configured → **503** |
+| Owner decisions enforced nothing | denied workspace kept scanning | only **approved** workspaces reach projects, builds, runs, findings, export; revocation cuts off reads at once |
+| A scan froze the API | 50 ms timer fired after 1.24 s | extraction and scanning run in a worker thread |
+
+Also: a prior finding is **could not verify** (never "fixed") when its file was not analysed
+on the new build; `bandit==1.9.4` is now a declared dependency; and CI runs ruff, mypy and the
+tests on every push and pull request, with a real Postgres service for the gated DB tests.
+
 ## Tests
 
-- `python -m pytest -q` → **258 passed, 4 skipped**. New: `tests/scan/test_scan_workflow.py`
-  (8 tests) — the three verdict cases, tenant isolation by direct URL, build comparison
-  (fixed), owner authz + the hardware-key 428, export-matches-verdict, unsafe-archive
-  rejection — all through HTTP with the **real** Bandit scanner (no mocks).
-- Skipped (4): the Postgres integration tests (gated on `NEXXR_TEST_DSN` + a running
-  container — see `INFRASTRUCTURE_VALIDATION.md`).
-- `ruff` and `mypy` clean.
+- `python -m pytest -q` → **272 passed, 4 skipped** locally. Scan tests (22) live in
+  `tests/scan/`: `test_scan_workflow.py` (verdict cases, isolation, comparison, export,
+  archive safety), `test_scan_truthfulness.py` (missing / mismatched scanner, unparseable
+  files, comparison gaps), `test_access.py` (requests, owner-only queue, fail-closed
+  decisions, confirmed approval, replay, expiry, staleness, denial, revocation) and
+  `test_scan_concurrency.py` (a scan does not block other requests). They run through HTTP
+  with the **real** Bandit; two test doubles stand in only for the owner's hardware-key
+  verifier and for a deliberately slow scanner.
+- Skipped locally (4): the Postgres integration tests, which need `NEXXR_TEST_DSN` and a
+  running database. CI provides one, so they run there.
+- `ruff check .` and `mypy nexxr` clean.
 
 ## Still requires live staging verification (owner-gated)
 
-- **Gitleaks + OSV adapters** — pinned Linux scanner images and the offline advisory DB
-  (currently `unavailable`).
+- **Gitleaks + OSV adapters** — the pinned binaries and OSV's offline advisory database
+  (currently `unavailable`); needs your approval to download them.
 - **Isolated runner** — a managed disposable sandbox (e.g. Modal) with `block_network`,
   digest-verified input and observed network policy. The local runner does **not** isolate;
   scans run in-process.
-- **Owner hardware key** — the WebAuthn enrollment and gesture need the owner's physical
-  device; the server gate (428) and the nonce/decision binding are the remaining server work.
-- **Durable state & uploads** — Postgres for projects/builds/runs/audit and R2 quarantine
-  for uploaded archives (both in-memory here); async dispatch (202 + job leases) — runs are
-  synchronous in this build.
+- **Owner hardware key** — enrolling the owner's WebAuthn credential, a real verifier for
+  the confirm step, and the browser ceremony; the challenge/confirm server side is in place
+  and fails closed until then. Needs the owner's physical key.
+- **Durable state & uploads** — Postgres for projects/builds/runs/access/audit and R2
+  quarantine for uploaded archives (all in-memory here, so a restart loses them); async
+  dispatch (202 + job leases, cancel). Scans no longer block the API but still return when
+  they finish.
 - **Real sign-in** — OIDC identity; this build uses the security-key bootstrap.

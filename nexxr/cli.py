@@ -99,13 +99,14 @@ def _seed_demo(app) -> str:
 def _seed_scan_workflow(app, client, headers: dict, org_id: str) -> None:
     """Seed the defensive-scan demo with real scanner runs: a project with a defective
     build (FAIL on a HIGH shell-injection), a repaired build (PASS with low advisories),
-    and an interrupted scan (INSUFFICIENT). Mark the demo org as the sole owner and queue
-    a couple of access requests for the owner console."""
+    and an interrupted scan (INSUFFICIENT). The demo org is bootstrapped out of band as the
+    sole owner (so it is approved); two other demo workspaces sign up and request access,
+    which populates the owner console."""
     import base64
     import io
-    import secrets as _secrets
-    import time as _time
     import zipfile
+
+    app.state.access.bootstrap_owner(org_id, "acme-security")
 
     def _zip(files: dict) -> str:
         buf = io.BytesIO()
@@ -135,15 +136,15 @@ def _seed_scan_workflow(app, client, headers: dict, org_id: str) -> None:
     client.post(f"/projects/{prj}/runs", json={"build_id": b_def["id"], "timeout_s": 0.01}, headers=headers)  # INSUFFICIENT
     client.post("/projects", json={"name": "new-service"}, headers=headers)   # empty project -> empty state
 
-    app.state.owner_org_id = org_id   # the demo org is bootstrapped as the sole owner
+    # Two demo workspaces sign up (each sign-up is an access request) and add a purpose note.
     for name, note in [
         ("fintech-labs", "Evaluating NEXX-R for our payments monorepo."),
         ("acme-ml", "Model-serving repo; need the AI red-team suite."),
     ]:
-        app.state.access_requests.append({
-            "id": f"req_{_secrets.token_hex(4)}", "org_id": f"org_{_secrets.token_hex(4)}",
-            "org": name, "note": note, "state": "requested", "at": _time.time(),
-        })
+        other = client.post("/orgs", json={"name": name}).json()["id"]
+        other_key = client.post(f"/orgs/{other}/keys").json()["key"]
+        client.post("/access-requests", json={"note": note},
+                    headers={"Authorization": f"Bearer {other_key}"})
 
 
 def _production_prerequisites() -> list[tuple[str, str, bool]]:
