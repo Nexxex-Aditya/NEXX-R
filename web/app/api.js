@@ -19,6 +19,14 @@
     return res.json();
   }
 
+  // HTML-escape any value before it is placed into innerHTML. API data (finding
+  // summaries, user-submitted surface names, ids) is untrusted and must never be
+  // concatenated into markup unescaped.
+  var ESCMAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return ESCMAP[c]; });
+  }
+
   // Update the shared connection pill (an element with id="conn"), if present.
   function setConn(state) {
     var el = document.getElementById("conn");
@@ -35,12 +43,13 @@
     setKey: function (k) { ls(false, "nexxr-key", k); },
     clearKey: function () { try { localStorage.removeItem("nexxr-key"); } catch (e) {} },
     get: get,
+    esc: esc,
     me: function () { return get("/me"); },
     overview: function () { return get("/overview"); },
     runs: function () { return get("/runs"); },
     sandboxes: function () { return get("/sandboxes"); },
     artifacts: function () { return get("/artifacts"); },
-    report: function (id) { return get("/runs/" + id + "/report"); },
+    report: function (id) { return get("/runs/" + encodeURIComponent(id) + "/report"); },
     setConn: setConn,
   };
 })();

@@ -36,7 +36,7 @@ Checkpoint: `takeover/baseline` branch. Baseline commit `597e6fb`; audit-fix com
 | 09 | NEXX-R brand identity + design system | ✔️ | `DESIGN_SYSTEM.md` + `web/site/styles/tokens.css` — graphite/off-white/signal-lime, Swiss grid, dark+light |
 | 10 | Public website | 🟨 | homepage built + browser-verified (`web/site/index.html`); **de-technicalized** (removed module paths, test counts, CLI command from public copy); capability cards reworked into cards with depth; links to workspace added. Platform/Architecture/Docs pages pending |
 | 11 | Authenticated app shell | 🧪 | **built** — `web/app/styles/shell.css` + `app.js` (sidebar, topbar, mobile drawer, theme, cards, stat tiles, charts, meters, tables, timeline, severity chips). Static HTML sharing `site/styles/tokens.css`; React migration deferred (see UI_ARCHITECTURE.md). Browser-verified desktop + mobile |
-| 12 | Dashboards | ✔️ | built + browser-verified. **Live-wired** (`web/app/api.js`): sign-in validates the key via `/me`; Overview, Environment and Reports render live data from `/overview`,`/sandboxes`,`/runs`,`/runs/{id}/report`, with graceful fallback to sample data when the backend is offline (connection pill shows live/sample). Agent Observatory + Ontology Studio marked representative (no backing endpoint yet) |
+| 12 | Dashboards | ✔️ | built + browser-verified. **Live-wired** (`web/app/api.js`): sign-in validates the key via `/me`; Overview, Environment and Reports render live data from `/overview`,`/sandboxes`,`/runs`,`/runs/{id}/report`. **Truthfulness pass (see `SPEC_REMEDIATION.md`)**: fixed a DOM-XSS (central `NEXXR.esc` at every innerHTML site, canary-verified inert); honest finding status/posture; honest egress/isolation labels; sign-in requires real auth (no silent sample entry); real JSON export; demo banner + `serve --production` fail-closed. Agent Observatory + Ontology Studio marked representative |
 | 13 | Frontend↔backend integration matrix | 🧪 | API extended with CORS + tenant-scoped read endpoints (`/me`,`/artifacts`,`/sandboxes`,`/runs`,`/overview`); `nexxr serve --seed` seeds a demo org; verified end-to-end in the browser (sign-in → live dashboards). `FRONTEND_STATUS.md` matrix to be refreshed |
 | 14 | Accessibility (WCAG 2.2 AA) + performance | ⬜ | baseline in place (focus, landmarks, reduced-motion); audit pending |
 | 15 | Browser visual QA @ 5 breakpoints + Unslop review | 🟨 | homepage + all 7 app pages QA'd @ 1440 desktop and 390 mobile (nav drawer, responsive grids verified); 1280/768 tablet pass + full Unslop copy review pending → `UI_QUALITY_AUDIT.md` |
@@ -52,7 +52,7 @@ Checkpoint: `takeover/baseline` branch. Baseline commit `597e6fb`; audit-fix com
 
 ✔️ created: `BASELINE_REPORT.md`, `ENGINEERING_AUDIT.md`, `IMPLEMENTATION_TRACKER.md`,
 `DESIGN_RESEARCH.md`, `DESIGN_SYSTEM.md`, `UI_ARCHITECTURE.md`, `FRONTEND_STATUS.md`,
-`INFRASTRUCTURE_VALIDATION.md`
+`INFRASTRUCTURE_VALIDATION.md`, `SPEC_REMEDIATION.md`
 ⬜ pending: `INTEGRATION_AUDIT.md`, `APPLICATION_INTEGRITY_REVIEW.md`,
 `SANDBOX_ARCHITECTURE.md`, `FEATURE_COMPLETENESS.md`, `UI_QUALITY_AUDIT.md`, `CAPABILITY_MAPPING.md`,
 `MIGRATION_STATUS.md`, `TEST_REPORT.md`, `DEPLOYMENT_GUIDE.md`

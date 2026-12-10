@@ -30,6 +30,12 @@ def _surfaces(artifact: Artifact) -> frozenset[str]:
 
 
 class LocalSandboxProvider:
+    # Honest capability flags. The local provider runs in-process and models isolation
+    # with the scope set only; it does NOT enforce a network boundary. The API reports
+    # these so the UI never claims containment the runner does not provide.
+    enforces_egress = False
+    isolation = "process (local runner)"
+
     def __init__(self) -> None:
         self._sandboxes: dict[str, Sandbox] = {}
 
@@ -57,6 +63,9 @@ class LocalSandboxProvider:
 class DockerSandboxProvider:  # pragma: no cover - requires a container runtime
     """Container-isolated sandbox with no internet egress. Integration-gated: ``docker``
     is imported lazily and a daemon is required at runtime."""
+
+    enforces_egress = True
+    isolation = "container · read-only · non-root"
 
     def __init__(self, *, network: str = "nexxr-sandbox-noegress", image_label: str = "nexxr.artifact") -> None:
         self._network = network

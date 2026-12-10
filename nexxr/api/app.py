@@ -61,7 +61,7 @@ async def require_org(
 
 
 def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_builder, blob_dir: str,
-               cors_origins: list[str] | None = None) -> FastAPI:
+               cors_origins: list[str] | None = None, demo: bool = True) -> FastAPI:
     app = FastAPI(title="NEXX-R", version="0.0.1")
     # The browser workspace calls this API from a different local origin. The security key
     # travels in an Authorization/X-Security-Key header (not a cookie), so a permissive
@@ -83,19 +83,23 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
     app.state.sandbox_owner = {}   # sandbox_id -> org_id
     app.state.run_owner = {}       # run_id -> org_id
 
-    # ----------------------------------------------------------- sign-up
-    @app.post("/orgs")
-    async def create_org(body: CreateOrg) -> dict[str, Any]:
-        org = await accounts.create_organization(body.name, body.admin_email)
-        return {"id": org.id, "name": org.name, "status": org.status}
+    # ------------------------------------------------- sign-up (demo bootstrap only)
+    # These routes create an org and mint a key with no authentication — a demo
+    # bootstrap convenience, never acceptable in a hosted build. In production the
+    # identity/admission flow issues credentials, so they are not registered at all.
+    if demo:
+        @app.post("/orgs")
+        async def create_org(body: CreateOrg) -> dict[str, Any]:
+            org = await accounts.create_organization(body.name, body.admin_email)
+            return {"id": org.id, "name": org.name, "status": org.status}
 
-    @app.post("/orgs/{org_id}/keys")
-    async def issue_key(org_id: str) -> dict[str, Any]:
-        try:
-            key, plaintext = await accounts.issue_security_key(org_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail="no such organization") from exc
-        return {"key_id": key.key_id, "key": plaintext}
+        @app.post("/orgs/{org_id}/keys")
+        async def issue_key(org_id: str) -> dict[str, Any]:
+            try:
+                key, plaintext = await accounts.issue_security_key(org_id)
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail="no such organization") from exc
+            return {"key_id": key.key_id, "key": plaintext}
 
     # ----------------------------------------------------------- intake
     @app.post("/artifacts")
@@ -194,6 +198,10 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
 
     @app.get("/sandboxes")
     async def list_sandboxes(org=Depends(require_org)) -> dict[str, Any]:
+        # Report what the active provider actually enforces, not an aspirational constant.
+        enforces = bool(getattr(sandbox_provider, "enforces_egress", False))
+        isolation = str(getattr(sandbox_provider, "isolation", "unknown"))
+        egress = "blocked" if enforces else "not enforced (local runner)"
         out: list[dict[str, Any]] = []
         for sid, owner in app.state.sandbox_owner.items():
             if owner != org.id:
@@ -202,7 +210,7 @@ def create_app(*, accounts, intake, sandbox_provider, orchestrator, report_build
             if sbx is None:
                 continue
             out.append({"sandbox_id": sbx.id, "artifact_id": sbx.artifact_id,
-                        "status": sbx.status, "egress": "blocked",
+                        "status": sbx.status, "egress": egress, "isolation": isolation,
                         "allowed_targets": sorted(sbx.allowed_targets)})
         return {"sandboxes": out}
 
